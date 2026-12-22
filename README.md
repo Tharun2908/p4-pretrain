@@ -51,6 +51,8 @@ The [five-mode comparison](experiments/m6/README.md) also covers native BF16, TE
 
 ## Run locally
 
+[CPU checks](https://github.com/Tharun2908/p4-pretrain/actions/workflows/cpu.yml) run on pushes and pull requests. They exercise the model, trainer and data pipeline, then check saved experiment results. See [CI coverage](docs/reproduce.md#continuous-integration) for the GPU and archive boundaries.
+
 From a checkout with Python 3.11, inspect the saved records and test the distributed analysis without CUDA, PyTorch or a dataset download.
 
 ```bash

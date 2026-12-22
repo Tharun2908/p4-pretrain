@@ -14,6 +14,15 @@ Use the repository root as the working directory. Commands below use Bash on Lin
 | Train on FineWeb-Edu | Network access for preparation, verified tokens and a B200 for the reported runs | Fresh losses and training behavior |
 | Validate distributed state and overlap | One node with two B200s for a pilot or four for the planned comparison | Fresh distributed evidence |
 
+## Continuous integration
+
+The [CPU workflow](../.github/workflows/cpu.yml) runs two independent jobs on Ubuntu with Python 3.11. Both use the repository lock as a constraint for their selected PyPI packages.
+
+- **Model, trainer and data pipeline** installs the PyTorch 2.8.0 CPU wheel, loads the GPT-2 tokenizer and runs `python -m pytest -q -rs`. The first tokenizer load downloads the encoding assets. The FineWeb exporter tests use fixtures. Three CUDA attention cases skip on CPU.
+- **Benchmark and experiment checks** compiles tracked Python sources, checks Bash syntax, verifies the M1/M3 chart, tests the sampler and diagnostic records, and exercises synthetic distributed failure cases. The [evidence checker](../experiments/check_evidence.py) regenerates M6 tables in temporary storage and recomputes M7 paired gains, sweep summaries and rank overlap from committed CSVs.
+
+A green run covers internal consistency of the saved evidence. The archive replay test skips without the external M7 inputs. GPU dispatch, live collectives, distributed checkpoint recovery and throughput still require separate runs.
+
 ## Check the saved evidence
 
 Python 3.11 can run the following in Windows CMD or Bash without a GPU. The first command checks the README figure against M1-001 through M1-004 and M3-001 through M3-004. The second runs offline tests of trainer generation, bucket validation and optimizer-state comparisons. One test skips without the archived sweep and overlap inputs.
@@ -32,6 +41,7 @@ source ../p4-analysis/bin/activate
 python -m pip install numpy==2.4.6 matplotlib==3.11.2
 python -B experiments/m6/run.py --test-data-only
 python -B experiments/check_runners.py
+python -B experiments/check_evidence.py
 ```
 
 The sampler test generates a synthetic indexing plan. The runner check also uses Bash to check launcher syntax. Neither downloads data. To regenerate results, copy the analysis directories first. This keeps tracked tables and figures intact.

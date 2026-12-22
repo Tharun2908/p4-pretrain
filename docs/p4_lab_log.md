@@ -1307,10 +1307,9 @@ The tokenization and sharding manifests independently reported matching **total 
 
 **Not established:** any improvement in model loss/quality; statistical representativeness; recall on a real dataset containing confirmed near-duplicates; large-corpus performance, disk usage, or memory bounds for the near-dedup index; true training performance from these token files; elimination of unseen cross-split leakage; or dataset-wide licensing clearance. One synthetic sample is a code-validation fixture, not an empirical benchmark of LSH recall across the web.
 
-**Pilot checks without a recorded result as of 2026-12-22**
+**CPU regression check · 2026-12-22.** At [6fc85f2](https://github.com/Tharun2908/p4-pretrain/commit/6fc85f20167ab7c8087ee692b83ea95aba2e9277), a local run of `python -m pytest -q -rs` on Linux with Python 3.11.18, PyTorch 2.8.0+cpu and pytest 9.2.0 reported **96 passed, 3 skipped**. All three skips were CUDA attention cases. The run included the exporter and GPT-2 tokenization tests. This is a later suite revision than the original pilot.
 
-1. Run `python -m pytest -q` with the M2-007 files added. The previous full suite reported **86 passed, 3 skipped**; the five new exporter tests passed separately. **91 passed / 3 skipped is an expectation, not an observed full-suite result.**
-2. Smoke-test a **real-data** CPU forward, next-token loss, backward, and AdamW update with `train.py --model gpt-tiny --device cpu --data /workspace/p4/m2-data/fineweb_tokens_v1/train.bin --micro-bs 1 --steps 1 --bench-warmup 0 --log-every 1 --lr-warmup 1 --dry-run`. This is not a 125M pretraining result.
+**Remaining pilot-specific check.** Smoke-test a **real-data** CPU forward, next-token loss, backward, and AdamW update with `train.py --model gpt-tiny --device cpu --data /workspace/p4/m2-data/fineweb_tokens_v1/train.bin --micro-bs 1 --steps 1 --bench-warmup 0 --log-every 1 --lr-warmup 1 --dry-run`. This is not a 125M pretraining result.
 
 The exporter and its tests are committed. The larger real-data experiment is documented in [M6](../experiments/m6/README.md).
 
