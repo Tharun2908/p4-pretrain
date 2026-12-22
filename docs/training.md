@@ -1,6 +1,6 @@
 # P4 Training Systems — Benchmark Results
 
-> **Project status (2026-11-05):** M0-B200 interconnect validation, M1 single-GPU benchmarks, M3 DDP scaling, M4 ZeRO/FSDP comparisons, and M5 tensor/hybrid parallelism benchmarks are complete. M2 data-pipeline work is documented in the lab log. M6–M8 remain future work. This report describes measured results, not a claim of production-scale pretraining.
+M0–M5 cover the interconnect, data preparation, single-device training and distributed baselines. [M6](#m6--precision-and-held-out-loss) adds real-data convergence. [M7](#m7--profiling-and-optimization) covers one- and two-B200 measurements through December 22, 2026. Four-GPU bucket validation remains open.
 
 ## M0-B200 — Interconnect validation
 
@@ -121,7 +121,7 @@ The four measured *mean* step times (computed as `tokens_per_step / cumulative_t
 
 The maximum absolute relative residual is **1.45%**. In this *empirical model*, the non-amortizing intercept is about **14.5%** of the observed batch-16 step. Taking batch size to infinity *within the fitted relationship* gives an asymptotic throughput of **≈790K tok/s** (≈**30.0% reported MFU**); batch 16 already delivers **≈87%** of that extrapolated limit. Only ≈**3.9 MFU percentage points** could be recovered from compiled 125M batch-16 performance by eliminating this model's amortizable fixed cost. This is smaller than the **13.74-point** observed difference versus compiled 1.3B / Flash at batch 16 (26.11% versus 39.85%). The remaining ≈**9.8 points** are *not explained by this particular 125M batch-overhead model*; they are **not a measured per-operator or model-width attribution**.
 
-**Scope and next test:** this is a **post-hoc four-point fit**, not a preregistered prediction or a universal 30% GPU limit. Kernel schedules, per-token cost and memory pressure may change outside batches 16–128; the tiny residual on the same four fitted observations is not an independent validation. At M7, profile the fitted **≈3.46 ms/step intercept** (fused AdamW, enabled gradient clipping, gradient clearing, launch/host gaps are *candidate* contributors) and **≈1.266 µs/token slope** (GEMMs, attention, normalization, output projection and memory traffic). A fitted intercept is an accounting term, *not* a direct timing of those operations. For M3, repeat batch selection after measuring 4×B200 NCCL overhead rather than assuming that the one-GPU fit carries over to DDP.
+**Scope and next test:** this is a **post-hoc four-point fit**, not a preregistered prediction or a universal 30% GPU limit. Kernel schedules, per-token cost and memory pressure may change outside batches 16–128; the tiny residual on the same four fitted observations is not an independent validation. M7 revisits the fitted **≈3.46 ms/step intercept** (fused AdamW, enabled gradient clipping, gradient clearing, launch/host gaps are *candidate* contributors) and **≈1.266 µs/token slope** (GEMMs, attention, normalization, output projection and memory traffic). A fitted intercept is an accounting term, *not* a direct timing of those operations. For M3, repeat batch selection after measuring 4×B200 NCCL overhead rather than assuming that the one-GPU fit carries over to DDP.
 
 **Interpretation, not established mechanism:** already at batch 16, MLP GEMMs operate on M=16,384 token rows (for example `[16,384×768] @ [768×3072]`), so the simplistic prior that 125M must have single-digit MFU because of its narrow layers was false. Larger micro-batches increase the M dimension, but operator-level profiling is still needed to distinguish matmul efficiency, launch overhead, memory bandwidth, and optimizer contribution. Cumulative throughput declined modestly over some 64/128 runs; no GPU clock/power/temperature traces were collected to diagnose the drift.
 
@@ -271,6 +271,39 @@ for implementation details and reproducibility limits.
 `runs/M5-TP2-001.json`, `runs/M5-DDP4-001.json`,
 `runs/M5-HYBRID-001.json`.
 
+## M6 — Precision and held-out loss
+
+The [synthetic benchmark matrix](m6_results.md) compares one and four B200s.
+The separate [FineWeb-Edu study](../experiments/m6/README.md) trained GPT-125M
+from scratch for 65,536,000 prediction targets per run. At seed 1337, final
+held-out loss was 4.40908 for native BF16, 4.41090 for TE-BF16, 4.41293 for
+FP8, 4.40821 for calibrated FP8 and 4.44287 for NVFP4. All five runs used
+the same native BF16 evaluator.
+
+In the first delayed-scaling backward pass, 24 of 48 projection matrices
+had entirely zero gradients. Replaying the first batch before the first
+optimizer update restored nonzero gradients in all 24. Across two follow-up
+seeds, calibrated minus default FP8 loss averaged +0.000685 nats/token.
+Keep calibration optional. All six FP8 runs first reached loss ≤ 4.5 at
+the step-3,250 evaluation.
+
+![Paired validation loss differences](../experiments/m6/results/seeds.png)
+
+## M7 — Profiling and optimization
+
+The [one-B200 profiles and two-B200 overlap study](../experiments/m7/README.md)
+use synthetic data. At batch 128, compiled GPT-125M spent 45.27 of 170.20 ms
+per step on Flash attention. cuDNN reduced attention time by 22.13 ms.
+Other work and gaps grew by 6.14 ms. The resulting 15.99 ms saving closely
+matches the independent median paired benchmark saving of 15.98 ms.
+Across three pairs, throughput improved 10.55% and MFU rose 3.138 percentage
+points. These measurements do not establish a quality difference between backends.
+
+For eager two-rank DDP, the apparent +0.828% median improvement at 100 MiB
+fell to +0.012% when comparing typical window durations. The timing metric
+matters because a few slow windows affected cumulative throughput. Retain
+25 MiB as the baseline for the four-rank study.
+
 ## Measurement provenance and remaining work
 
 - **M0-B200, M1, M3, M4, M5:** Benchmarks recorded
@@ -282,9 +315,10 @@ for implementation details and reproducibility limits.
   in 27 M1/M3/M4/M5 JSON records. Each contains an
   explicit correction annotation. Original metric values
   were preserved; this was not a benchmark rerun.
-- **M6:** Controlled BF16/FP8/FP4 investigation.
-- **M7:** Operator-level profiling, controlled optimization
-  experiments, and repeatability analysis.
+- **M6:** Cross-rank optimizer and scaling-state comparisons and exact FP8 GEMM operand checks remain open.
+- **M7:** Repeat scaling and the 25/50/100/250 MiB sweep on four B200s.
+  Hardware counters were restricted during profiling, so kernel shares alone
+  cannot establish memory or compute saturation.
 - **M8:** Final traceability review, README, figures,
   and consolidated technical narrative.
 - **Remaining infrastructure checks:** B200 topology/NUMA

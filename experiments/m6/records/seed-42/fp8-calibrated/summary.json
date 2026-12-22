@@ -1,0 +1,14 @@
+{
+  "arm": "fp8-calibrated",
+  "calibration_s": 0.14206234738230705,
+  "extra_tokens": 16384,
+  "wall_through_final_validation_s": 165.9117163112387,
+  "steps": 4000,
+  "tokens": 65536000,
+  "initial_val_loss": 10.935251675905102,
+  "final_val_loss": 4.405219224247619,
+  "final_weight_sha256": "866a4f8eb962a302bc1762ef5afa979a12022fc0680ac98224cab1a53e9e7e15",
+  "train_s": 144.19326467067003,
+  "train_tokens_s": 454501.1179938317,
+  "peak_bytes_including_evaluator": 15228568064
+}

@@ -1,0 +1,14 @@
+{
+  "arm": "te-bf16",
+  "calibration_s": 0.0,
+  "extra_tokens": 0,
+  "wall_through_final_validation_s": 160.5669592609629,
+  "steps": 4000,
+  "tokens": 65536000,
+  "initial_val_loss": 10.955492896755246,
+  "final_val_loss": 4.41089543878597,
+  "final_weight_sha256": "2d514e6d81a073f3a37f4cf7f7194d2a30e632c3bd3e38ddd1fd04b3b834e043",
+  "train_s": 143.49756426550448,
+  "train_tokens_s": 456704.6161058377,
+  "peak_bytes_including_evaluator": 16071279104
+}
