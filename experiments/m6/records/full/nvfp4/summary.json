@@ -1,0 +1,14 @@
+{
+  "arm": "nvfp4",
+  "calibration_s": 0.0,
+  "extra_tokens": 0,
+  "wall_through_final_validation_s": 193.49703632108867,
+  "steps": 4000,
+  "tokens": 65536000,
+  "initial_val_loss": 10.955492896755246,
+  "final_val_loss": 4.44286758116562,
+  "final_weight_sha256": "4b003060b8ddbafb5342c40cc9f5b503401d17f3ebb633e9eec15004593c3035",
+  "train_s": 174.73937503620982,
+  "train_tokens_s": 375049.9850787466,
+  "peak_bytes_including_evaluator": 14806049792
+}

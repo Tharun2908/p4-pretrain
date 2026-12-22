@@ -56,13 +56,13 @@ All hardware is **4×B200 on one node** from M1 onward (DEC-005). Sizes per DEC-
 |----|-------|------|--------|----------|
 | M0 | Env + NCCL sanity | 1 → 4 | ✅ B200 4-rank NCCL verified; 651.1 GB/s peak ring-equivalent bus bandwidth; repeat confirmed | — |
 | M1 | Single-GPU baseline + MFU, 125M **and** 1.3B, eager vs compiled | **1** | ✅ 33 B200 tests; M1-001…005 controlled baselines + M1-006…009 batch sweep complete; backend-cache regression passed | — |
-| M2 | Data pipeline (ingest→filter→exact/near dedup→group split→tokenize→shard) | **0** (CPU) | ✅ M2-001…006 implemented and committed; ✅ M2-007 500-doc real-data pilot audited; ⬜ final CPU training smoke / M2-007 commit pending | Larger real corpus + clean 125M loss curve remain separate |
+| M2 | Data pipeline (ingest→filter→exact/near dedup→group split→tokenize→shard) | **0** (CPU) | ✅ M2-001…006 implemented and committed; ✅ M2-007 500-doc real-data pilot audited; ⬜ final CPU training smoke / M2-007 commit pending | See the 65k-document corpus and GPT-125M loss curves under M6 |
 | M3 | DDP 4-way + scaling efficiency table | 4 | ✅ Seven measured DDP runs; synchronization, deterministic replay checks, and results documentation completed | — |
 | M4 | FSDP / ZeRO-1,2,3 — overhead **trend across 125M→1.3B** | 4 | ✅ Core ZeRO-1/2/3 benchmarks completed at both sizes; follow-ups documented | — |
 | M5 | 2-way TP **at 1.3B** + checkpoint/resume | 2 / 4 | ✅ TP and hybrid correctness, checkpoint recovery, benchmarks, and documentation committed | — |
-| M6 | bf16→fp8→fp4 ablation at 125M **and** 1.3B | **1** core + 4 confirm | 🟡 Single- and four-GPU benchmark matrices completed | Real-data convergence and remaining state/kernel validation |
-| M7 | MFU before→after with diagnosed bottleneck | 4 | ⬜ not started | M3 |
-| M8 | `docs/training.md` + README + writeup | 0 | 🟡 M0/M1/M3/M4/M5 results consolidated; final M6/M7 integration and writeup pending | M6, M7 |
+| M6 | bf16→fp8→fp4 ablation at 125M **and** 1.3B | **1** core + 4 confirm | 🟡 Single- and four-GPU benchmark matrices completed | [Real-data comparison recorded](../experiments/m6/README.md). Cross-rank state and operand checks remain |
+| M7 | MFU before→after with diagnosed bottleneck | 1 / 2 / 4 | [Backend optimization and preliminary DDP sweep](../experiments/m7/README.md) | Four-B200 scaling and bucket validation |
+| M8 | `docs/training.md` + README + writeup | 0 | 🟡 M6 and preliminary M7 results integrated. Final writeup pending | M6, M7 |
 
 **Never cut:** M3, M4, M7, one clean from-scratch loss curve (125M), one diagnosed instability.
 
@@ -637,8 +637,8 @@ with 148 identical parameter tensors per precision mode.
 
 **Limitations:** These are short synthetic-data benchmarks.
 Optimizer-state equality, FP8 scaling-history equality,
-real-data convergence, and full kernel-level performance
-attribution remain unverified. Single-GPU FP8 timing
+distributed real-data convergence and full kernel-level performance
+attribution remain unverified. See the December single-device follow-up below. Single-GPU FP8 timing
 disturbances limit interpretation of weak-scaling efficiency.
 
 **Artifacts:** `docs/m6_results.md` and six committed
@@ -734,6 +734,42 @@ disturbances limit interpretation of weak-scaling efficiency.
   Investigate throughput variability only in a separate,
   controlled follow-up experiment.
 - **Artifacts:** `runs/M5-HYBRID-001.json`.
+
+### M7 · B200 profiling and DDP, 2026-12-20
+
+[Profile report and input checksums](../experiments/m7/README.md) at revision `759f9c0`.
+The four-point fit changed from 3.463 to 2.715 ms fixed cost. The 0.747 ms
+difference remains unattributed. The compiled B128 prediction was a 5%
+throughput improvement with cuDNN. All three pairs improved, with a median
+gain of 10.55%. The [backend pairs](../experiments/m7/step109/pairs.csv),
+[synchronization pairs](../experiments/m7/step112/sync.csv) and
+[16 unprofiled DDP runs](../experiments/m7/step113/runs.csv) preserve the
+individual observations. The preliminary bucket prediction of effects
+within ±3% held for each paired median. The four-GPU M0 test remains open.
+
+### M6 · FineWeb-Edu training, 2026-12-22
+
+Nine runs at revision `759f9c0`, one B200 each. All runs used GPT-125M,
+4,000 updates and 16 × 1,024 targets per update. See [run records](../experiments/m6/results/all_runs.csv)
+and [protocols and analysis](../experiments/m6/README.md). The initial
+absolute loss difference was below 0.02 as predicted. Calibrated FP8
+was farther from TE-BF16 at step 250, contrary to the secondary prediction.
+
+| Seed | Mode | Final loss | Train tok/s | Updates above clip |
+|---:|---|---:|---:|---:|
+| 1337 | te-bf16 | 4.410895 | 456,705 | 98 |
+| 1337 | fp8 | 4.412930 | 457,125 | 107 |
+| 1337 | fp8-calibrated | 4.408206 | 452,624 | 98 |
+| 1337 | bf16 | 4.409082 | 451,408 | 100 |
+| 1337 | nvfp4 | 4.442868 | 375,050 | 103 |
+| 42 | fp8-calibrated | 4.405219 | 454,501 | 104 |
+| 42 | fp8 | 4.398828 | 456,724 | 101 |
+| 2026 | fp8 | 4.409549 | 457,588 | 104 |
+| 2026 | fp8-calibrated | 4.404527 | 455,309 | 93 |
+
+The follow-up predicted lower final loss for both additional seeds.
+Differences were +0.006391 and −0.005022 for 42 and 2026 respectively.
+This fails the directional prediction. The sign reversal remains unexplained.
 
 ## 3. Issue Log
 
@@ -1090,6 +1126,20 @@ DEC-004; it does not replace its original observations.
   condition holds up to 1.3B (and beyond), so the controlled comparison survives at every size.
 
 ---
+
+### DEC-011 — Keep FP8 calibration optional (2026-12-22)
+
+A discarded first backward pass restored projection gradients in the
+seed 1337 probe. The follow-up seeds disagreed on final validation loss.
+Preserve the delayed-scaling baseline and identify any extra calibration
+work separately in token counts and timing.
+
+### DEC-012 — Retain 25 MiB for the DDP reference (2026-12-22)
+
+The M0 estimate assumed BF16 gradients. M7 observed 497,903,616 bytes of
+FP32 gradients per step. The final bucket alone exceeded 150 MiB at the
+25 MiB cap. Rank overlap and throughput rankings differed. Repeat all
+four capacities on four GPUs before changing the reference.
 
 ## 5. Negative Results Register
 

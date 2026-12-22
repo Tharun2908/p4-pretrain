@@ -1,0 +1,19 @@
+{
+  "created_utc": "2026-12-22T07:24:13.741559+00:00",
+  "prediction": "Single seed 1337. Primary: calibrated FP8 minus default FP8 native BF16 validation cross-entropy at update 4000, nats/token. Predict absolute difference below 0.02 as delayed scaling adapts. Secondary: calibrated FP8 closer to TE-BF16 at step 250 than default FP8. Report all five losses and all trajectories regardless of outcome. Descriptive only. No equivalence claim.",
+  "arms": [
+    "te-bf16",
+    "fp8",
+    "fp8-calibrated",
+    "bf16",
+    "nvfp4"
+  ],
+  "runner": "eb6bc36d752428c6124e998cb92723e7c3666b7be0106436f6e62523f95d8e1e",
+  "git": "759f9c05e6e10741ef3fb5fabd0653e333f91512",
+  "seed": 1337,
+  "steps": 4000,
+  "data": {
+    "train": "f167bdc2895573d4a8dd95c69b324978231742f5a520a3b1f56822a1c18c3799",
+    "val": "c1f5317b40a0d16f592872586dbab102fe00da9b6ea64973dfba58417cb68973"
+  }
+}

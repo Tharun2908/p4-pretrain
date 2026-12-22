@@ -5,7 +5,7 @@
 **Date:** 2026-11-05
 
 **Status:** Single-GPU and four-GPU benchmark matrices completed.
-Real-data convergence and selected low-precision state validations remain pending.
+The [December real-data follow-up](../experiments/m6/README.md) covers GPT-125M on one B200. Cross-rank state comparisons and exact FP8 operand checks remain open.
 
 The same GPT architecture was compared at two model sizes using native BF16,
 Transformer Engine BF16, FP8, and NVFP4.
@@ -229,8 +229,7 @@ assessment and milestone status.
 ## Remaining work
 
 1. Confirm exact FP8 GEMM operand precision with stronger kernel evidence.
-2. Conduct longer real-data training and validation comparisons.
-3. Verify optimizer-state and FP8 scaling-history agreement across ranks.
-4. Characterize intermittent timing variation if further performance
+2. Verify optimizer-state and FP8 scaling-history agreement across ranks.
+3. Characterize intermittent timing variation if further performance
    attribution is necessary.
-5. Incorporate results into the final P4 training writeup.
+4. Evaluate whether the single-device findings transfer to longer or larger training runs.
