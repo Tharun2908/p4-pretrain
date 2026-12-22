@@ -1,27 +1,17 @@
 #!/usr/bin/env bash
-# Run from the repository root in an activated P4 environment.
-set -eo pipefail
-test -f train.py
-test -f bench.py
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo "Measured runs require a clean checkout. See git status below."
-    git status -sb
-    exit 1
-fi
-root=${M7_ROOT:-/workspace/p4/diagnostics}
-mkdir -p "$root"
+source "$(dirname "$0")/../runners/common.sh"
+export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
+[[ ! -e "$root/m7-125m-paired-results.tar.gz" ]] || { echo "Archive exists, choose another M7_ROOT" >&2; exit 1; }
 out=$(mktemp -d "$root/m7-pairs-XXXXXXXX")
 echo "Results directory $out"
-export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
 [[ "$CUDA_VISIBLE_DEVICES" != *,* ]]
-export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 prediction="At B128, cuDNN improves median paired throughput by 5% over Flash. A 15% reduction in Flash-equivalent time predicts 4.2% higher throughput. No assumed convergence benefit."
 printf '%s\n' "$prediction" > "$out/prediction.txt"
 git rev-parse HEAD >> "$out/prediction.txt"
 nvidia-smi > "$out/gpu.txt"
 for spec in 1-flash 1-cudnn 2-cudnn 2-flash 3-flash 3-cudnn; do
     backend=${spec#*-}
-    export TORCHINDUCTOR_CACHE_DIR="/workspace/.cache/p4-inductor/$backend"
+    export TORCHINDUCTOR_CACHE_DIR="$M7_CACHE/$backend"
     id="M7-125M-B128-$spec"
     python -u train.py --model gpt-125m --device cuda --precision bf16 --compile \
         --backend "$backend" --micro-bs 128 --grad-accum 1 --steps 200 \
@@ -49,3 +39,5 @@ print('Paired throughput %',gains,'median',median(gains))
 print('Paired MFU points',points,'median',median(points))
 PY
 echo "Results directory $out"
+tar -czf "$out.tar.gz" -C "$out" .
+publish_archive "$out.tar.gz" "m7-125m-paired-results.tar.gz"

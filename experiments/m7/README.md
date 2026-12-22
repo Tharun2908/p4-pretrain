@@ -34,6 +34,10 @@ At 25 MiB, rank 0 started collectives about 144 µs earlier at the median. In th
 
 The M0 hypothesis assumed roughly 250 MB of BF16 gradients. The measured setup reduced FP32 gradients totaling 497,903,616 bytes per rank. At four ranks, repeat each cap against the same 25 MiB baseline with matched per-rank work, log observed bucket sizes, verify replicas and report unprofiled throughput and MFU separately from profile overlap. This is a proposed test.
 
+## Collect new measurements
+
+See the [capture guide](runners/README.md) for the reconstructed warm profiler, paired backend and synchronization benchmarks, two-rank DDP experiments and isolated analysis of new inputs.
+
 ## Reproduce from archived inputs
 
 Run `bash reproduce.sh "$D"` from this directory on Linux. It validates [all twelve input hashes](SHA256SUMS) before executing the commands below. To redraw only the overlap figure from the committed tables, run `python chart.py`.

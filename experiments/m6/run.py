@@ -59,9 +59,10 @@ def data_test():
     assert full.size==64000 and int(full.max()+1)*1024<66880752
     print('PASS sampler: reproducibility, shifts, target uniqueness, bounds, 4000-step plan')
 
-def train(arm,out):
-    args=argparse.Namespace(mode='fp8' if arm=='fp8-calibrated' else arm,
-                            data=ROOT,seed=SEED,smoke=False,prediction=PRED)
+def train(arm, out, *, diagnostic=None, probe_factory=None):
+    args=argparse.Namespace(mode='fp8' if arm in ('fp8-calibrated', 'fp8-replay') else arm,
+                            data=ROOT,seed=SEED,smoke=diagnostic is not None,
+                            prediction=diagnostic or PRED)
     data_test()
     gpu=args.mode!='cpu'
     smoke=args.smoke or not gpu
@@ -91,7 +92,7 @@ def train(arm,out):
     steps=4000 if not smoke else 10
     interval=250 if not smoke else 5
     log_every=10 if not smoke else 1
-    warmup=200 if not smoke else 2
+    warmup = 2 if diagnostic == 'smoke' else 200
     tokens={}
     for name,h in HASHES.items():
         p=args.data/'tokens'/(name+'.bin')
@@ -129,7 +130,7 @@ def train(arm,out):
     opt=build_optimizer(model,6e-4,0.1,device)
     torch.manual_seed(args.seed)
     from importlib.metadata import version
-    require(T==1024 and nv==1370 and 'B200' in torch.cuda.get_device_name(0),'Unexpected workload or hardware')
+    require(T==1024 and nv==(33 if smoke else 1370) and 'B200' in torch.cuda.get_device_name(0),'Unexpected workload or hardware')
     require(version('transformer-engine')=='2.19.0' and str(torch.__version__)=='2.8.0+cu128','Environment changed')
     config=dict(arm=arm,te_version=version('transformer-engine'),cuda=torch.version.cuda,
                 numpy=np.__version__,recipe=str(recipe),mode=args.mode,smoke=smoke,model=cfg.name,seed=args.seed,steps=steps,
@@ -185,6 +186,7 @@ def train(arm,out):
             f.write(s+'\n')
         print(s,flush=True)
 
+    probe = probe_factory(model, args.mode, out) if diagnostic else None
     model.train()
     start=time.perf_counter()
     train_s=0.0
@@ -200,7 +202,7 @@ def train(arm,out):
         require(abs(first-evaluate())<1e-5,'Validation unstable')
     elapsed=0.0
     if arm=="fp8-calibrated":
-        require(args.mode=="fp8" and not smoke and not opt.state,"Invalid calibration setup")
+        require(args.mode=="fp8" and not opt.state,"Invalid calibration setup")
         sync()
         tic=time.perf_counter()
         x0,y0=batch("train",ids[0])
@@ -211,6 +213,8 @@ def train(arm,out):
         bootstrap.backward()
         sync()
         elapsed=time.perf_counter()-tic
+        if probe:
+            probe.measure("discarded")
         opt.zero_grad(set_to_none=True)
         del x0,y0,bootstrap
         require(not opt.state and weight_hash(model)==initial,"Calibration changed weights or optimizer")
@@ -222,7 +226,7 @@ def train(arm,out):
         losses=[]
         norms=[]
         for j in range(base,base+log_every):
-            lr=lr_at(j,6e-4,warmup,steps-1)
+            lr=lr_at(j,6e-4,warmup,3999 if diagnostic=='calibration' else steps-1)
             for group in opt.param_groups:
                 group['lr']=lr
             opt.zero_grad(set_to_none=True)
@@ -231,8 +235,22 @@ def train(arm,out):
                 loss=model(x,y)[1]
             require(torch.isfinite(loss).item(),f'Nonfinite loss at update {j+1}')
             loss.backward()
+            if probe and j == 0:
+                probe.measure("gradient")
+                if arm == "fp8-replay":
+                    opt.zero_grad(set_to_none=True)
+                    with precision(True):
+                        repeat = model(x,y)[1]
+                    repeat.backward()
+                    probe.measure("repeat")
+                    require(not opt.state and weight_hash(model)==initial, "Replay updated state")
+                    print("FROZEN_REPLAY_PASS", flush=True)
+                    return
+                probe.snapshot()
             norm=torch.nn.utils.clip_grad_norm_(model.parameters(),1.0,error_if_nonfinite=True)
             opt.step()
+            if probe and j == 0:
+                probe.measure("update")
             losses.append(loss.detach())
             norms.append(norm.detach())
         sync()

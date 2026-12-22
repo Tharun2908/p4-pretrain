@@ -73,3 +73,20 @@ CUDA_VISIBLE_DEVICES=0 python -B -u "$runner"
 ```
 
 Set `P4_M6_DATA` to the dataset directory and `P4_M6_OUTPUT` to a separate writable directory before launching. The suite runs the initial five modes followed by two FP8 pairs. Resume with the printed command from the same measured checkout and environment. Completed arms are verified and reused. Interrupted arms restart at step zero. The archived results remain separate from any new output.
+
+## Replicate first-step diagnostics
+
+Use the same measured checkout, token files and Transformer Engine environment as the full suite. From the repository root set the two absolute paths below, then enter the clean measured worktree created above. The dataset directory must contain the two verified files in its tokens subdirectory.
+
+```bash
+export P4_M6_DATA="/absolute/path/to/dataset"
+export P4_M6_OUTPUT="/absolute/path/to/separate/results"
+M6="$PWD/experiments/m6"
+cd ../p4-measured
+CUDA_VISIBLE_DEVICES=0 python -B "$M6/m6_gpu_check.py"
+CUDA_VISIBLE_DEVICES=0 python -B "$M6/m6_calibration.py"
+```
+
+The [smoke suite](m6_gpu_check.py) compares TE-BF16, delayed FP8, native BF16 and NVFP4 with two warmup updates. A fifth process replays FP8 backward on the same batch with frozen weights. The [calibration suite](m6_calibration.py) compares TE-BF16, default FP8 and calibrated FP8 over the first ten updates of the 4,000-step schedule. Both use seed 1337 and 33 validation blocks. Each suite writes its own directory and compressed archive.
+
+The [shared probe](diagnostics.py) measures 48 projection gradients before clipping and weight changes after AdamW. TE-BF16 reference tensors are temporary and require at least 2 GiB free. Undefined cosine is stored as null. The shared trainer replaces the original generated diagnostic copies. The published records retain their original source hashes. A successful rerun verifies execution and input matching. Inspect the new numerical results separately.
