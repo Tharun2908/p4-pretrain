@@ -1,50 +1,26 @@
 # P4 Lab Log — Distributed Pretraining From Scratch
 
 **Started:** 2026-08-01
-**Repo:** `/workspace/p4/p4-pretrain/`
-**Rule:** no unmotivated repeat measurements; documented reproducibility checks are experiments. If it isn't in this file, it didn't happen.
+[Project overview](../README.md) · [Benchmark report](training.md) · [Reproduction guide](reproduce.md) · [Evidence summary](#6-evidence-summary)
 
----
+## 0. Reading the log
 
-## 0. How this log works (read once, then obey it)
+Entries record what was known at the time. Early predictions and plans can differ from the final protocol. For exact configurations and measured values, see the [run records](../runs/), [M6 convergence records](../experiments/m6/records/) and [M7 analyses](../experiments/m7/README.md).
 
-Four registers, four different purposes. Don't merge them.
+| Section | Contents |
+|---|---|
+| §1–2 | Milestone status, run questions, predictions and observations |
+| §3–4 | Issues, evidence for possible causes and engineering decisions |
+| §5–6 | Negative results, limits of interpretation and measured outcomes |
+| §7–8 | Data preparation, tensor parallelism and checkpoint recovery |
 
-| Register | What goes in | Why it exists |
-|---|---|---|
-| **§2 Run Log** | Every measured run, one row | Produces the scaling / memory / MFU tables in `docs/training.md` |
-| **§3 Issue Log** | Every thing that broke and cost >20 min | Produces "tell me about a hard bug" answers |
-| **§4 Decision Log** | Every non-obvious choice + the alternative rejected | Produces "why did you do it that way" answers |
-| **§5 Negative Results** | Things that didn't work, *with structural explanation* | Your highest-value register. See below. |
+### Recording a prediction
 
-### The one non-negotiable field: **Prediction before the run**
+Write down the metric, expected direction, magnitude and rationale before collecting a new measurement. Preserve the original forecast, record changes separately and label retrospective fits. A prediction field alone cannot establish when it was written.
 
-Before launching any measured run, write down what you expect the number to be *and why*.
-Then record the actual. The gap between prediction and reality is the entire interview story.
+### Interpreting a result
 
-This is not ceremony. It is the mechanism that turns "I ran FSDP and got 41K tok/s" (worthless,
-anyone can read a log) into "I predicted ZeRO-3 would cost ~15% throughput because the all-gather
-overlaps with compute; it cost 34%, and profiling showed the reason was the reduce-scatter on the
-backward pass sitting on the critical path at this layer width" (a hire signal).
-
-A run with no prediction recorded is a run you cannot tell a story about later. You will not
-remember what you expected. Write it down before you hit enter.
-
-### What counts as a negative result worth keeping
-
-Only if you can state the **structural reason**. "FSDP was slower" is a number.
-"FSDP was slower *because* on a model that fits in memory, ZeRO-3 pays all-gather cost per layer
-for a memory saving with no consumer" is a negative result. Same discipline as the GRPO write-up:
-document *why the method was structurally disadvantaged*, not just that it lost.
-
-If you can't explain it structurally yet, park it in §3 as an open issue until you can.
-
-### Weekly (Sunday, 10 min)
-
-1. Any run in §2 without a prediction? → fix the habit, not the entry.
-2. Any issue in §3 open >7 days? → it's a scope problem, decide: solve or cut.
-3. Any §5 entry without a structural explanation? → downgrade to §3 until you have one.
-4. Update the fill-in-the-blank pitch in §6 with any number that got resolved.
+Keep failed predictions and inconclusive comparisons. Separate what changed in the measurement from possible explanations. Where timing noise or multiple changes prevent attribution, state what evidence would distinguish the explanations.
 
 ---
 
@@ -785,7 +761,7 @@ that's the field that makes it a story.
 - **Hypotheses tried, in order:** 1) __ (ruled out by __) 2) __ (ruled out by __) 3) __
 - **Root cause:** __
 - **Fix:** __
-- **Generalizable lesson:** __ ← the interview-usable part; skip it and the entry is worthless
+- **Generalizable lesson:** __
 ```
 
 ### ISSUE-001 — Contention check cried wolf on my own ranks
@@ -1100,7 +1076,9 @@ DEC-004; it does not replace its original observations.
   fallback. Check before scheduling a B200 pod:
   `python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_arch_list())"`
 
-### DEC-003 — Report both tok/s and MFU-vs-own-peak in the M6 table
+### DEC-003 — Original M6 MFU proposal (superseded)
+
+**Final reporting decision.** The [measured M6 protocol](m6_results.md) reports throughput across modes and conventional BF16 MFU for BF16 runs. Only internal projections use the lower-precision recipes. A single FP8 or NVFP4 peak would misrepresent the mixed workload. The original proposal follows for context.
 
 - **Date:** 2026-08-01
 - **Chose:** report throughput *and* MFU measured against each format's own dense peak
@@ -1143,44 +1121,34 @@ four capacities on four GPUs before changing the reference.
 
 ## 5. Negative Results Register
 
-Structural explanation required. See §0.
+### NEG-001 — FP8 calibration did not consistently lower final loss
 
-### Entry template
+A discarded forward and backward pass restored nonzero gradients in 24 projection matrices at seed 1337. The [follow-up prediction](../experiments/m6/records/seed-42/protocol.json) expected lower validation loss at update 4,000 on both new seeds. Calibrated minus default FP8 loss was **+0.006391** at seed 42 and **−0.005022** at seed 2026. All six FP8 runs first reached loss ≤ 4.5 at the same scheduled evaluation, update 3,250.
 
-```
-### NEG <id> — <what didn't work>
-- **Setup:** __
-- **Expected:** __
-- **Observed:** __
-- **Structural reason it was always going to lose:** __
-- **When would it win instead:** __ ← this sentence is what separates you from someone who just reports a number
-- **Confidence:** high / medium / low — and what would raise it
-```
+Keep calibration optional. The first-update diagnostic establishes a local numerical effect. The [paired trajectories](../experiments/m6/results/all_pairs.csv) leave its longer-term effect uncertain.
 
-_(no entries yet — but expect M4 to produce one)_
+### NEG-002 — A larger DDP bucket did not establish a clear winner
 
----
+On two B200s, 100 MiB beat the 25 MiB reference in three of four rounds. Its median paired throughput gain was **0.828%**, falling to **0.012%** when comparing typical window durations. The [sweep](../experiments/m7/step113/summary.csv) shows slow windows at 25 MiB. The [rank traces](../experiments/m7/step114/ranks.csv) also show that shorter collective residency can change overlap percentages.
 
-## 6. Interview pitch — fill in as numbers land
+Keep 25 MiB as the reference for the [four-rank experiment](../experiments/distributed/README.md). The two-rank data do not establish an optimum for either world size.
 
-_Future pitch template only; do not present these milestones as completed until measured._
+### NEG-003 — Less frequent synchronization gave mixed results
 
-> "Beyond my applied LLM work I pretrained GPT models from scratch on a 4×NVLinked node — built
-> the data pipeline myself, then implemented DDP, FSDP across ZeRO stages, and 2-way tensor
-> parallelism, measuring the memory-vs-communication tradeoff directly. I took training MFU from
-> __% to __% by fixing __, and I have an fp8-vs-bf16 throughput result on Blackwell."
+Moving from synchronization every step to every ten steps changed throughput by **+1.152%, +0.811% and −1.725%** in the [three pairs](../experiments/m7/step112/sync.csv). The reversal matters when interpreting the median. These runs cannot attribute the entire fixed step-time intercept to synchronization.
 
-| Question | Answer (fill as measured) |
+## 6. Evidence summary
+
+The throughput experiments used synthetic batches. The FineWeb-Edu study trained GPT-125M from scratch on one B200. The four-GPU runs answer systems questions about scaling, memory and precision.
+
+| Question | Measured result and scope |
 |---|---|
-| Scaling efficiency at 4 GPUs? | DDP hit __× of ideal 4×; gap is all-reduce grad sync, held down by NVLink at __ GB/s busbw |
-| What did ZeRO-3 cost you? | −__% throughput for −__% peak memory; on a model that fits, DDP wins — FSDP is a big-model tool |
-| MFU story? | M1 single B200 GPT-125M eager 17.54% → compiled 26.05% (+48.5% tok/s); batch 16→128 reached 29.43% but cost 6.96× peak allocated memory for +12.75% tok/s; MFU is convention-based and causal attention overcount is disclosed; root-cause profiling deferred to M7 |
-| Fault tolerance? | Checkpoint/resume survives a mid-run `kill -9`; tested by __ at step __, resumed to identical loss trajectory |
-| fp8? | __× throughput over bf16 at __ loss delta; watched range/overflow in __ |
-| Hardest bug? | ISSUE-004: requested cuDNN but compiler cache reused Flash; profiler guard caught backend mismatch |
-| Data pipeline proof? | M2: 500 real FineWeb-Edu docs; no qualifying Jaccard≥0.8 pairs among 124,750 audited pairs; 429,605 train + 47,014 validation GPT-2 tokens; sharded files reconstruct byte-for-byte; 500-doc pilot, not a model-quality study |
-| Something that didn't work? | NEG-__ |
-
+| How well did DDP scale? | At fixed work per GPU, [four-rank efficiency](scaling.svg) ranged from 86.63% to 93.96%. Compiled GPT-125M delivered the highest aggregate throughput at 2.44M tokens/s. |
+| What did full sharding save? | For GPT-1.3B, [DDP](../runs/M3-003.json) used 62.777 GB per GPU and [full sharding](../runs/M4-005.json) used 46.320 GB. Throughput was 335,788 and 340,166 tokens/s respectively. These individual measurements establish a memory saving without resolving small speed differences. |
+| Which optimization held up across repeats? | Switching compiled GPT-125M at batch 128 from Flash to cuDNN improved [all three pairs](../experiments/m7/step109/pairs.csv). Median gains were 10.55% in throughput and 3.138 MFU percentage points. |
+| What did the backend guard catch? | ISSUE-004 records a cuDNN request that executed Flash. Isolating compiler caches helped restore the requested dispatch. The exact cause remains unresolved. |
+| How far did recovery testing go? | In the [hybrid GPT-tiny recovery tests](m5_tensor_parallel.md), the compared model and optimizer tensors, data cursors and CPU/CUDA RNG states matched after restart on the same topology. |
+| Did low precision help? | On four B200s, [GPT-1.3B FP8](m6_results.md) reached about 344k tokens/s versus 294k for TE BF16. The [GPT-125M loss study](../experiments/m6/README.md) used a different model size, dataset and GPU count. It cannot establish the quality cost of that speedup. |
 
 ---
 
