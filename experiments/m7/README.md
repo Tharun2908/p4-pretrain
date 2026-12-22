@@ -56,3 +56,5 @@ python chart.py
 ```
 
 Step 114 produces per-bucket rows, per-rank summaries, and same-host timing differences in microseconds. The earlier profiling script's step-60 warmup print was invalid. The new comparison uses fresh traces for all four caps. See each step's notes for input conventions. Step 109 covers the Step 108 benchmark, and Step 112 also covers the Step 111 synchronization comparison.
+
+See the [distributed validation plan](../distributed/README.md) for the separate Step 131 B200 runs.

@@ -90,3 +90,5 @@ CUDA_VISIBLE_DEVICES=0 python -B "$M6/m6_calibration.py"
 The [smoke suite](m6_gpu_check.py) compares TE-BF16, delayed FP8, native BF16 and NVFP4 with two warmup updates. A fifth process replays FP8 backward on the same batch with frozen weights. The [calibration suite](m6_calibration.py) compares TE-BF16, default FP8 and calibrated FP8 over the first ten updates of the 4,000-step schedule. Both use seed 1337 and 33 validation blocks. Each suite writes its own directory and compressed archive.
 
 The [shared probe](diagnostics.py) measures 48 projection gradients before clipping and weight changes after AdamW. TE-BF16 reference tensors are temporary and require at least 2 GiB free. Undefined cosine is stored as null. The shared trainer replaces the original generated diagnostic copies. The published records retain their original source hashes. A successful rerun verifies execution and input matching. Inspect the new numerical results separately.
+
+See the [distributed validation plan](../distributed/README.md) for the separate Step 131 B200 runs.
