@@ -1,5 +1,7 @@
 # P4 Training Systems — Benchmark Results
 
+[Project overview](../README.md) · [Reproduction guide](reproduce.md) · [Experiment history](p4_lab_log.md)
+
 M0–M5 cover the interconnect, data preparation, single-device training and distributed baselines. [M6](#m6--precision-and-held-out-loss) adds real-data convergence. [M7](#m7--profiling-and-optimization) covers one- and two-B200 measurements through December 22, 2026. Four-GPU bucket validation remains open.
 
 ## M0-B200 — Interconnect validation
@@ -74,7 +76,7 @@ and `runs/M0-B200-AUTO-001.json`.
 | Run | Model | Execution | Observed SDPA | Throughput (tok/s) | MFU | Step p50† | Peak allocated | First step‡ |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | M1-001 | GPT-125M | Eager | Flash | 461,503 | 17.54% | 35.4 ms | 17.2 GB | 1.0 s |
-| M1-002 | GPT-125M | Compiled | Flash | 685,273 | 26.05% | 23.9 ms | 12.3 GB | 11.8 s |
+| M1-002 | GPT-125M | Compiled | Flash | 685,273.5 | 26.05% | 23.9 ms | 12.3 GB | 11.8 s |
 | M1-003 | GPT-1.3B | Eager | Flash | 91,087 | 34.30% | 179.6 ms | 57.5 GB | 1.7 s |
 | M1-004 | GPT-1.3B | Compiled | Flash | 105,819 | 39.85% | 154.9 ms | 52.8 GB | 23.2 s |
 | M1-005 | GPT-1.3B | Compiled | cuDNN | 113,663 | 42.81% | 143.9 ms | 52.8 GB | 3.4 s (warm cache) |
@@ -121,9 +123,9 @@ The four measured *mean* step times (computed as `tokens_per_step / cumulative_t
 
 The maximum absolute relative residual is **1.45%**. In this *empirical model*, the non-amortizing intercept is about **14.5%** of the observed batch-16 step. Taking batch size to infinity *within the fitted relationship* gives an asymptotic throughput of **≈790K tok/s** (≈**30.0% reported MFU**); batch 16 already delivers **≈87%** of that extrapolated limit. Only ≈**3.9 MFU percentage points** could be recovered from compiled 125M batch-16 performance by eliminating this model's amortizable fixed cost. This is smaller than the **13.74-point** observed difference versus compiled 1.3B / Flash at batch 16 (26.11% versus 39.85%). The remaining ≈**9.8 points** are *not explained by this particular 125M batch-overhead model*; they are **not a measured per-operator or model-width attribution**.
 
-**Scope and next test:** this is a **post-hoc four-point fit**, not a preregistered prediction or a universal 30% GPU limit. Kernel schedules, per-token cost and memory pressure may change outside batches 16–128; the tiny residual on the same four fitted observations is not an independent validation. M7 revisits the fitted **≈3.46 ms/step intercept** (fused AdamW, enabled gradient clipping, gradient clearing, launch/host gaps are *candidate* contributors) and **≈1.266 µs/token slope** (GEMMs, attention, normalization, output projection and memory traffic). A fitted intercept is an accounting term, *not* a direct timing of those operations. For M3, repeat batch selection after measuring 4×B200 NCCL overhead rather than assuming that the one-GPU fit carries over to DDP.
+**Scope of the fit.** The four data points describe batches 16–128. The small residuals on those same observations cannot establish a universal MFU limit. The [M7 follow-up](#m7--profiling-and-optimization) compares the fit with traced kernel families and gaps. Its intercept estimates depend on the batch range and timing method.
 
-**Interpretation, not established mechanism:** already at batch 16, MLP GEMMs operate on M=16,384 token rows (for example `[16,384×768] @ [768×3072]`), so the simplistic prior that 125M must have single-digit MFU because of its narrow layers was false. Larger micro-batches increase the M dimension, but operator-level profiling is still needed to distinguish matmul efficiency, launch overhead, memory bandwidth, and optimizer contribution. Cumulative throughput declined modestly over some 64/128 runs; no GPU clock/power/temperature traces were collected to diagnose the drift.
+At batch 16 each MLP matrix multiplication already has 16,384 token rows. The narrow model exceeded the original single-digit MFU forecast. Throughput declined modestly during some batch-64 and batch-128 runs. No clock, power or temperature traces were collected to explain the drift.
 
 ### Predictions and calibration
 
@@ -139,8 +141,8 @@ The preregistered predictions were **not retroactively edited**. Later condition
 
 ### Interpretation and limitations
 
-1. **Model size:** with identical 16,384-token steps and BF16 precision, GPT-1.3B eager achieved 34.30% MFU versus GPT-125M eager's 17.54%. A larger share of large matmuls is a plausible explanation; operator-level profiling remains a future task. This does **not** imply 1.3B processes more tokens/sec.
-2. **Compilation:** compiled throughput rose by 48.5% at 125M, but only 16.2% at 1.3B. Peak allocated memory fell in both cases. Fusion and fewer launches are potential mechanisms; actual attribution requires M7 traces, not just end-to-end timings.
+1. **Model size:** with identical 16,384-token steps and BF16 precision, GPT-1.3B eager achieved 34.30% MFU versus GPT-125M eager's 17.54%. The [later compiled Flash profiles](../experiments/m7/step110/README.md) put GEMM at 53.49% of the 1.3B step and 36.32% of the 125M step. The profiles cover compiled execution, so they cannot isolate the cause of the eager MFU difference.
+2. **Compilation:** compiled throughput rose by 48.5% at 125M, but only 16.2% at 1.3B. Peak allocated memory fell in both cases. The [M7 profiles](../experiments/m7/README.md) describe compiled workloads. Isolating the contribution of fusion would also require matched eager traces.
 3. **Attention backend:** at compiled GPT-1.3B (sequence length 1024, head_dim 128), cuDNN outperformed Flash by 7.41%. Neither result establishes which is best for other head dimensions, sequence lengths or library versions.
 4. **Backend-identity failure caught:** an initial M1-005 attempt requested cuDNN but executed Flash kernels and was **rejected** by `verify_backend`, rather than silently counted. A separate `TORCHINDUCTOR_CACHE_DIR` was associated with correct cuDNN dispatch in a diagnostic and full run. Incorrect cache reuse is a leading hypothesis, **not a conclusively isolated local root cause**. The permanent `run_train.sh` launcher now isolates Inductor cache directories by requested SDPA backend before Python startup; subsequent compiled tiny Flash/cuDNN smoke runs both verified their actual fwd/bwd kernels. See `ISSUE-004` in the lab log.
 5. **Statistical and scope limitations:** each configuration has a single official 150-measured-step run, except the compiled GPT-125M batch-16 configuration, repeated as M1-006. Minor drift was observed in longer 1.3B runs and in batch-64/128 cumulative throughput; no cross-run confidence intervals or hardware clock/thermal trace. The causal-attention estimator issue is recorded separately as reconstructed `ISSUE-005`. Loss values on repeated random synthetic batches do **not** validate generalization, data preparation or a realistic pretraining loss curve. No data-loader throughput, multi-GPU scaling, FSDP or tensor-parallel results are implied by M1.
@@ -157,11 +159,15 @@ python bench.py --summarize runs/
 
 For future repetitions, use `bash run_train.sh ... --compile --backend flash` (or `cudnn`) to set a **separate Inductor cache directory before Python starts**; keep profiler backend verification enabled. `setup_env.sh` checks and, on supported root GPU pods, installs native compiler tools if absent, while preserving the locked Python environment on the PVC.
 
+## M2 — Data preparation
+
+The [500-document pilot](p4_lab_log.md#78-m2-007--fineweb-edu-real-data-provenance-and-extraction) exercised ingestion, filtering, deduplication, splitting, tokenization and reconstruction from shards. The [later FineWeb-Edu preparation](reproduce.md#prepare-fineweb-edu) used 65,000 source documents and removed 5 exact and 10 near duplicates. The resulting 66,880,752 training tokens and 1,403,262 validation tokens supplied the M6 convergence experiment. The throughput benchmarks used synthetic data generated on the device.
+
 ## M3 — B200 DDP scaling
 
-Seven official runs measured GPT-125M and GPT-1.3B
-under eager or compiled BF16 DDP on one, two, and
-four B200 GPUs.
+Seven M3 runs measured GPT-125M and GPT-1.3B on two and four B200s. M1 supplied the matched single-device references.
+
+![Matched one- and four-device throughput and DDP efficiency](scaling.svg)
 
 The weak-scaling protocol kept microbatch 16 per GPU,
 sequence length 1024, gradient accumulation 1,
@@ -221,8 +227,8 @@ and 150 measured steps.
 | 1.3B | ZeRO-3 | M4-005 | 340,166 | 46.3 |
 
 At GPT-1.3B, ZeRO-3 reduced peak allocated memory by
-approximately 26.3% compared with DDP. ZeRO-2 reduced
-it by approximately 18.8%, and ZeRO-1 by 12.6%.
+26.2% compared with DDP (62.777 to 46.320 GB using the recorded values). ZeRO-2 reduced
+it by approximately 18.8%, and ZeRO-1 by 12.5%.
 
 The ZeRO-2 GPT-125M initial run, `M4-001`, delivered
 1,380,219 tokens/s, while the repeated `M4-003`
@@ -291,6 +297,8 @@ the step-3,250 evaluation.
 
 ## M7 — Profiling and optimization
 
+The [four-point profile fit](../experiments/m7/step107/results/fits.csv) estimated a 2.715 ms intercept and a 1.272 µs/token slope for compiled GPT-125M with Flash. Kernel gaps contributed 1.144 ms, AdamW 0.841 ms and gradient clipping 0.374 ms to that fitted intercept. The 0.747 ms difference from the M1 intercept remains unexplained. A separate [synchronization comparison](../experiments/m7/step112/README.md) had mixed signs across three pairs.
+
 The [one-B200 profiles and two-B200 overlap study](../experiments/m7/README.md)
 use synthetic data. At batch 128, compiled GPT-125M spent 45.27 of 170.20 ms
 per step on Flash attention. cuDNN reduced attention time by 22.13 ms.
@@ -319,7 +327,5 @@ matters because a few slow windows affected cumulative throughput. Retain
 - **M7:** Repeat scaling and the 25/50/100/250 MiB sweep on four B200s.
   Hardware counters were restricted during profiling, so kernel shares alone
   cannot establish memory or compute saturation.
-- **M8:** Final traceability review, README, figures,
-  and consolidated technical narrative.
-- **Remaining infrastructure checks:** B200 topology/NUMA
-  documentation and an NCCL algorithm-selection experiment.
+- **Distributed validation:** The [four-rank protocol](../experiments/distributed/README.md) specifies the planned measurements and evidence checks. The two-rank pilot remains a separate result.
+- **Infrastructure:** The [topology record](p4_lab_log.md#dec-010--b200-nvlink-and-host-numa-topology) and [NCCL algorithm comparison](#m0-b200--interconnect-validation) document the measured node.

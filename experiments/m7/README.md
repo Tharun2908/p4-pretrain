@@ -40,6 +40,8 @@ See the [capture guide](runners/README.md) for the reconstructed warm profiler, 
 
 ## Reproduce from archived inputs
 
+The commands below regenerate tracked outputs. See the [temporary-copy workflow](../../docs/reproduce.md#check-the-saved-evidence) to preserve the published files.
+
 Run `bash reproduce.sh "$D"` from this directory on Linux. It validates [all twelve input hashes](SHA256SUMS) before executing the commands below. To redraw only the overlap figure from the committed tables, run `python chart.py`.
 
 Use Python 3.10+ and matplotlib. Keep assertions enabled. From this directory set D to the directory containing the original traces and archives. The step directories contain the analysis programs and their generated results. Raw traces and cluster logs are excluded.

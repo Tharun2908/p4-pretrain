@@ -62,6 +62,8 @@ From the repository root, run `python experiments/m6/analyze.py` with Python 3.1
 
 ## Replicate on one B200
 
+Start with the [environment and 65k data recipe](../../docs/reproduce.md#prepare-fineweb-edu). It includes source and token checksums.
+
 The [replication launcher](run.py) combines the original two launchers, uses environment variables for paths and omits cluster-specific transfer commands. Its hash differs from the original hashes recorded in the protocols. It expects Linux, the recorded software versions and an existing dataset directory with `tokens/train.bin` and `tokens/val.bin` matching the hashes in [the protocol](records/full/protocol.json). Keep the runner outside a clean worktree of the measured revision. For example, from this branch in an activated environment with those variables set to absolute paths, run
 
 ```bash

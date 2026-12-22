@@ -50,19 +50,19 @@ If you can't explain it structurally yet, park it in §3 as an open issue until 
 
 ## 1. Milestone status
 
-All hardware is **4×B200 on one node** from M1 onward (DEC-005). Sizes per DEC-006.
+From M1 onward, GPU experiments use one, two or four B200s on a single node. M2 runs on CPU. See the [benchmark report](training.md) and [reproduction guide](reproduce.md).
 
 | M# | Label | GPUs | Status | Blocking |
 |----|-------|------|--------|----------|
 | M0 | Env + NCCL sanity | 1 → 4 | ✅ B200 4-rank NCCL verified; 651.1 GB/s peak ring-equivalent bus bandwidth; repeat confirmed | — |
 | M1 | Single-GPU baseline + MFU, 125M **and** 1.3B, eager vs compiled | **1** | ✅ 33 B200 tests; M1-001…005 controlled baselines + M1-006…009 batch sweep complete; backend-cache regression passed | — |
-| M2 | Data pipeline (ingest→filter→exact/near dedup→group split→tokenize→shard) | **0** (CPU) | ✅ M2-001…006 implemented and committed; ✅ M2-007 500-doc real-data pilot audited; ⬜ final CPU training smoke / M2-007 commit pending | See the 65k-document corpus and GPT-125M loss curves under M6 |
+| M2 | Data preparation | CPU | M2-001…007 committed, 500-document pilot audited, [65k preparation documented](reproduce.md#prepare-fineweb-edu) | Original pilot-specific CPU command remains unverified |
 | M3 | DDP 4-way + scaling efficiency table | 4 | ✅ Seven measured DDP runs; synchronization, deterministic replay checks, and results documentation completed | — |
 | M4 | FSDP / ZeRO-1,2,3 — overhead **trend across 125M→1.3B** | 4 | ✅ Core ZeRO-1/2/3 benchmarks completed at both sizes; follow-ups documented | — |
 | M5 | 2-way TP **at 1.3B** + checkpoint/resume | 2 / 4 | ✅ TP and hybrid correctness, checkpoint recovery, benchmarks, and documentation committed | — |
 | M6 | bf16→fp8→fp4 ablation at 125M **and** 1.3B | **1** core + 4 confirm | 🟡 Single- and four-GPU benchmark matrices completed | [Real-data comparison recorded](../experiments/m6/README.md). Cross-rank state and operand checks remain |
 | M7 | MFU before→after with diagnosed bottleneck | 1 / 2 / 4 | [Backend optimization and preliminary DDP sweep](../experiments/m7/README.md) | Four-B200 scaling and bucket validation |
-| M8 | `docs/training.md` + README + writeup | 0 | 🟡 M6 and preliminary M7 results integrated. Final writeup pending | M6, M7 |
+| M8 | Project write-up | CPU | [Overview](../README.md), [results](training.md) and [reproduction guide](reproduce.md) cover the measurements through 2026-12-22 | Add the [distributed follow-up](../experiments/distributed/README.md) after measurement |
 
 **Never cut:** M3, M4, M7, one clean from-scratch loss curve (125M), one diagnosed instability.
 
@@ -1188,7 +1188,7 @@ _Future pitch template only; do not present these milestones as completed until 
 
 **Dates:** 2026-11-02 (pilot checks and data artifacts). **Hardware:** CPU pod `ml-cpu`, namespace `thme5878`, Python 3.11.17 in `/workspace/envs/p4`, using the PVC under `/workspace`. No GPU was needed for the pipeline tests or the real-data pilot.
 
-**Status as of this log revision:** M2-001…006 **implemented, tested, and committed**; M2-007 **real-data pilot produced and audited**, with its adapter tests passing independently. The final M2-007 full-suite rerun, M2-007 commit, and `gpt-tiny` real-data optimizer-step smoke test **have not been shown as completed** in the recorded outputs. A larger corpus and a meaningful GPT-125M loss curve are **not yet complete**. The last confirmed M2-006 commit is `b887a08`.
+**Update · 2026-12-22.** [M2-007 was committed](https://github.com/Tharun2908/p4-pretrain/commit/49bd83e). The pilot below concerns 500 documents. The subsequent [M6 study](../experiments/m6/README.md) used 65,000 source documents and produced nine GPT-125M training trajectories. The separate ten-update CPU smoke test exercised the convergence trainer. It does not verify the original one-step pilot command in §7.10.
 
 ### 7.1 Objective and end-to-end contract
 
@@ -1267,7 +1267,7 @@ Hugging Face source (M2-007) → raw.jsonl + provenance + source manifest
 - **Tokenizer:** `tiktoken.get_encoding('gpt2')`; actual vocabulary **50,257**, EOT token **50,256**. This is distinct from the model's **50,304 padded vocabulary**. Ordinary text is tokenized with `encode_ordinary` so literal strings resembling special tokens remain ordinary text.
 - **Format:** append one EOT ID after each document; write one continuous, little-endian `uint16` token stream per split, not precomputed independent 1,024-token blocks. Manifests contain source/output SHA-256 hashes, document counts, content-token counts, boundary counts, and totals. `train.py` samples next-token windows from the flat stream.
 - **Synthetic split:** train **3,009** tokens across 6 representative documents, validation **1,004** tokens across 2. The **1,004-token validation file is insufficient for the 1,024-token reader**. `MemmapBatches` was separately tested on CPU with `(B,T)=(2,1024)` for train and `(2,64)` for validation; both input-target shifts and vocab bounds passed. This is a compatibility test, not a validation-loss experiment.
-- **Real FineWeb-Edu split:** both files are long enough for the `train.py` `block_size=1024` reader. See the final token-count table in §7.9. Real-data GPT training backward/optimizer-step verification is **pending**.
+- **Real FineWeb-Edu split:** Both pilot files meet the training reader's length requirement. See §7.9 for counts and §7.10 for the remaining pilot check.
 
 ### 7.7 M2-006 — Lossless binary sharding
 
@@ -1339,12 +1339,12 @@ The tokenization and sharding manifests independently reported matching **total 
 
 **Not established:** any improvement in model loss/quality; statistical representativeness; recall on a real dataset containing confirmed near-duplicates; large-corpus performance, disk usage, or memory bounds for the near-dedup index; true training performance from these token files; elimination of unseen cross-split leakage; or dataset-wide licensing clearance. One synthetic sample is a code-validation fixture, not an empirical benchmark of LSH recall across the web.
 
-**Explicit follow-up checks (not yet verified in the supplied run outputs):**
+**Pilot checks without a recorded result as of 2026-12-22**
 
 1. Run `python -m pytest -q` with the M2-007 files added. The previous full suite reported **86 passed, 3 skipped**; the five new exporter tests passed separately. **91 passed / 3 skipped is an expectation, not an observed full-suite result.**
 2. Smoke-test a **real-data** CPU forward, next-token loss, backward, and AdamW update with `train.py --model gpt-tiny --device cpu --data /workspace/p4/m2-data/fineweb_tokens_v1/train.bin --micro-bs 1 --steps 1 --bench-warmup 0 --log-every 1 --lr-warmup 1 --dry-run`. This is not a 125M pretraining result.
-3. Commit `data_pipeline/fetch_fineweb.py`, `tests/test_fetch_fineweb.py`, and this lab-log update after verifying the above. Last *confirmed* push was M2-006; no M2-007 push outcome was supplied.
-4. For a meaningful clean GPT-125M from-scratch loss curve, scale to an appropriately sized reproducible real-text dataset, monitor PVC/cache usage, record dedup/quality statistics and validation-token coverage, then reserve a GPU. Keep this objective separate from upcoming M3 4-GPU communication/scaling comparisons.
+
+The exporter and its tests are committed. The larger real-data experiment is documented in [M6](../experiments/m6/README.md).
 
 **Decision for M3:** M2's pilot validates the data-path format and audit workflow, but is **not** a prerequisite to keep enlarging the corpus before coding/debugging DDP. Do not confuse pipeline completeness with the much larger training-data budget required for model-quality experiments.
 

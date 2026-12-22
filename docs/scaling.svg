@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="375" viewBox="0 0 1000 375" font-family="DejaVu Sans, Arial, sans-serif">
+<title>Throughput and weak-scaling efficiency on four NVIDIA B200 GPUs</title>
+<rect width="1000" height="375" fill="#f3f6fa" rx="14"/>
+<text x="30" y="42" text-anchor="start" font-size="26" font-weight="700" fill="#19304a">DDP throughput on four B200s</text>
+<text x="30" y="73" text-anchor="start" font-size="16" font-weight="400" fill="#19304a">BF16 Flash   /   16 sequences per GPU   /   1,024 tokens per sequence</text>
+<text x="30" y="119" text-anchor="start" font-size="14" font-weight="700" fill="#48617b">MODEL</text>
+<text x="174" y="119" text-anchor="start" font-size="14" font-weight="700" fill="#48617b">EXECUTION</text>
+<text x="410" y="119" text-anchor="end" font-size="14" font-weight="700" fill="#48617b">1 GPU · TOK/S</text>
+<text x="620" y="119" text-anchor="end" font-size="14" font-weight="700" fill="#48617b">4 GPUS · TOK/S</text>
+<text x="670" y="119" text-anchor="start" font-size="14" font-weight="700" fill="#48617b">WEAK-SCALING EFFICIENCY</text>
+<text x="30" y="159" text-anchor="start" font-size="18" font-weight="700" fill="#19304a">GPT-125M</text>
+<text x="174" y="159" text-anchor="start" font-size="17" font-weight="400" fill="#305da0">Eager</text>
+<text x="410" y="159" text-anchor="end" font-size="18" font-weight="400" fill="#19304a">461,503</text>
+<text x="620" y="159" text-anchor="end" font-size="19" font-weight="700" fill="#305da0">1,734,601</text>
+<rect x="670" y="144" width="209.00" height="15" rx="3" fill="#dce4ee"/>
+<rect x="670" y="144" width="196.39" height="15" rx="3" fill="#305da0"/>
+<text x="968" y="159" text-anchor="end" font-size="17" font-weight="700" fill="#305da0">93.96%</text>
+<text x="30" y="208" text-anchor="start" font-size="18" font-weight="700" fill="#19304a">GPT-125M</text>
+<text x="174" y="208" text-anchor="start" font-size="17" font-weight="400" fill="#006c68">Compiled</text>
+<text x="410" y="208" text-anchor="end" font-size="18" font-weight="400" fill="#19304a">685,274</text>
+<text x="620" y="208" text-anchor="end" font-size="19" font-weight="700" fill="#006c68">2,438,818</text>
+<rect x="670" y="193" width="209.00" height="15" rx="3" fill="#dce4ee"/>
+<rect x="670" y="193" width="185.95" height="15" rx="3" fill="#006c68"/>
+<text x="968" y="208" text-anchor="end" font-size="17" font-weight="700" fill="#006c68">88.97%</text>
+<text x="30" y="257" text-anchor="start" font-size="18" font-weight="700" fill="#19304a">GPT-1.3B</text>
+<text x="174" y="257" text-anchor="start" font-size="17" font-weight="400" fill="#305da0">Eager</text>
+<text x="410" y="257" text-anchor="end" font-size="18" font-weight="400" fill="#19304a">91,087</text>
+<text x="620" y="257" text-anchor="end" font-size="19" font-weight="700" fill="#305da0">335,788</text>
+<rect x="670" y="242" width="209.00" height="15" rx="3" fill="#dce4ee"/>
+<rect x="670" y="242" width="192.62" height="15" rx="3" fill="#305da0"/>
+<text x="968" y="257" text-anchor="end" font-size="17" font-weight="700" fill="#305da0">92.16%</text>
+<text x="30" y="306" text-anchor="start" font-size="18" font-weight="700" fill="#19304a">GPT-1.3B</text>
+<text x="174" y="306" text-anchor="start" font-size="17" font-weight="400" fill="#006c68">Compiled</text>
+<text x="410" y="306" text-anchor="end" font-size="18" font-weight="400" fill="#19304a">105,819</text>
+<text x="620" y="306" text-anchor="end" font-size="19" font-weight="700" fill="#006c68">366,670</text>
+<rect x="670" y="291" width="209.00" height="15" rx="3" fill="#dce4ee"/>
+<rect x="670" y="291" width="181.05" height="15" rx="3" fill="#006c68"/>
+<text x="968" y="306" text-anchor="end" font-size="17" font-weight="700" fill="#006c68">86.63%</text>
+<text x="30" y="352" text-anchor="start" font-size="15" font-weight="400" fill="#48617b">Efficiency = aggregate throughput / (4 × matched single-GPU throughput). Bars span 0–100%.</text>
+</svg>
