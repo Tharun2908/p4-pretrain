@@ -61,7 +61,7 @@ On this cluster **1 GPU schedules in seconds; 4 GPUs can take hours.** So the sc
 
 1. **Never debug on a 4-GPU pod.** Arrive with a run queue already dry-run on 1 GPU
    (`world_size=1`, few steps), execute back-to-back, release.
-2. **Every 4-GPU session starts with `ddp_smoke.py --run-id M0-B200-<nn>`** (~10 s): free
+2. **Every 4-GPU session starts with [the NCCL probe](reproduce.md#distributed-gpu-probes) with a fresh run ID** (~10 s): free
    bandwidth sample per session + co-tenant check before anything gets measured.
 3. **Delete the 1-GPU pod before requesting 4.** It holds one of the node's B200s against you,
    and `ml-pvc` is RWO: if it ever sits on a *different* node, the 4-GPU pod hangs in
@@ -88,7 +88,7 @@ Regenerate the table any time with `python bench.py --summarize runs/ > /tmp/tab
 - **Actual:** __ tok/s · __ GB peak · __ % MFU · loss @ __ steps = __
 - **Gap vs prediction:** __ (if >20% off, that's a §5 or §3 entry — don't let it slide)
 - **Decision / next:** __
-- **Artifacts:** `runs/<id>.json`, `plots/<id>.png`
+- **Artifacts:** `runs/<id>.json`, figure path if generated
 ```
 
 ### RUN M0-001 — Does NCCL come up on 4 GPUs, and is the interconnect actually NVLink? ✅ *(A100 reference — pre-DEC-005)*

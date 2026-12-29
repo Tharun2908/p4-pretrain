@@ -18,7 +18,7 @@ Use the repository root as the working directory. Commands below use Bash on Lin
 
 The [CPU workflow](../.github/workflows/cpu.yml) runs two independent jobs on Ubuntu with Python 3.11. Both use the repository lock as a constraint for their selected PyPI packages.
 
-- **Model, trainer and data pipeline** installs the PyTorch 2.8.0 CPU wheel, loads the GPT-2 tokenizer and runs `python -m pytest -q -rs`. The first tokenizer load downloads the encoding assets. The FineWeb exporter tests use fixtures. Three CUDA attention cases skip on CPU.
+- **Model, trainer and data pipeline** installs the PyTorch 2.8.0 CPU wheel, loads the GPT-2 tokenizer and runs `python -m pytest -q -rs`. The first tokenizer load downloads the encoding assets. The FineWeb exporter tests use fixtures. The [probe import tests](../tests/test_probe_imports.py) load the M0 and M4 scripts without starting distributed jobs. Three CUDA attention cases skip on CPU.
 - **Benchmark and experiment checks** compiles tracked Python sources, checks Bash syntax, verifies the M1/M3 chart, tests the sampler and diagnostic records, and exercises synthetic distributed failure cases. The [evidence checker](../experiments/check_evidence.py) regenerates M6 tables in temporary storage and recomputes M7 paired gains, sweep summaries and rank overlap from committed CSVs.
 
 A green run covers internal consistency of the saved evidence. The archive replay test skips without the external M7 inputs. GPU dispatch, live collectives, distributed checkpoint recovery and throughput still require separate runs.
@@ -88,6 +88,24 @@ CUDA_VISIBLE_DEVICES=0 bash run_train.sh --model gpt-125m --device cuda --precis
 
 For the M3 eager DDP workload on four free GPUs, expose all four devices and add `--nproc-per-node 4 --strategy ddp` to the launcher. For compiled comparisons, add `--compile`. The launcher separates compiler caches by requested attention backend. Inspect the observed kernels in the log. To create a new official record, start from a clean checkout, remove `--dry-run` and supply a unique `--run-id`, a `--question` and a quantitative `--prediction` before launch.
 
+### Distributed GPU probes
+
+Run from the repository root in Bash on a four-GPU host. The scripts use the root modules via `PYTHONPATH`. The NCCL probe below writes to a fresh temporary directory so the historical benchmark records stay intact.
+
+```bash
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+torchrun --standalone --nproc_per_node=4 tests/distributed/ddp_smoke.py \
+  --run-id M0-local --outdir "$(mktemp -d)" --prediction "Peak bus bandwidth above 600 GB/s on four B200s"
+torchrun --standalone --nproc_per_node=4 tests/distributed/m4_zero1_smoke.py
+torchrun --standalone --nproc_per_node=4 tests/distributed/m4_zero1_parity.py
+for strategy in grad full; do
+  torchrun --standalone --nproc_per_node=4 tests/distributed/m4_fsdp_smoke.py --strategy "$strategy"
+  torchrun --standalone --nproc_per_node=4 tests/distributed/m4_parity_probe.py --strategy "$strategy"
+done
+```
+
+The two FSDP settings exercise gradient sharding and full sharding. See [M5](m5_tensor_parallel.md) for tensor-parallel and checkpoint probes. These commands exercise live collectives and are separate from the CPU tests.
+
 ### Transformer Engine
 
 The baseline lock omits Transformer Engine. The M6 runs used a separate Python 3.11 environment with PyTorch 2.8.0+cu128, cuDNN 9.10.2.21 and Transformer Engine 2.19.0 (core, CUDA 12 and PyTorch extension). The cluster's `m6env.sh` is site-local. For an existing installation with the same NVIDIA wheel layout, the following makes the shared libraries visible before importing Transformer Engine.
@@ -99,12 +117,15 @@ for lib in "$site"/nvidia/*/lib "$site"/torch/lib "$site"/transformer_engine/whe
   if [ -d "$lib" ]; then export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
 done
 python -c 'import torch, transformer_engine as te, transformer_engine.pytorch; print(torch.__version__, torch.version.cuda, te.__version__, torch.cuda.get_device_name(0))'
-python -B m6_te_gpt_smoke.py
-python -B m6_te_gpt_fp8_smoke.py
-python -B m6_te_gpt_nvfp4_smoke.py
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+python -B tests/precision/m6_te_gpt_smoke.py
+python -B tests/precision/m6_te_gpt_fp8_smoke.py
+python -B tests/precision/m6_te_gpt_nvfp4_smoke.py
 ```
 
 These commands check an existing installation. They do not build the TE extension. A successful import alone does not verify gradient quality. See [numerical probes](../experiments/m6/README.md#replicate-first-step-diagnostics) and [precision scope](m6_precision_protocol.md).
+
+For the separate [12-step precision comparison](../experiments/m6/m6_te_gpt_train_compare.py), run `python -B experiments/m6/m6_te_gpt_train_compare.py` from the same shell.
 
 ## Prepare FineWeb-Edu
 

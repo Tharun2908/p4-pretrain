@@ -1,9 +1,10 @@
 """
-p4/ddp_smoke.py — M0. Run this before anything else.
+M0 NCCL probe. From the repository root on a four-GPU host:
 
-    cd /workspace/p4/p4-pretrain
-    NCCL_DEBUG=INFO torchrun --nproc_per_node=4 ddp_smoke.py 2>&1 | tee /tmp/nccl_debug.txt
-    torchrun --nproc_per_node=4 ddp_smoke.py --prediction "peak busbw 200-240 GB/s"
+    export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+    NCCL_DEBUG=INFO torchrun --standalone --nproc_per_node=4 tests/distributed/ddp_smoke.py --outdir "$(mktemp -d)"
+
+Use a unique --run-id and your own --prediction when saving to runs/.
 
 It does four things:
 
@@ -12,7 +13,7 @@ It does four things:
      than guessed at afterwards.
   2. Proves 4 ranks initialize and all-reduce returns the correct value.
   3. Measures all-reduce bandwidth across message sizes, timed on the SLOWEST rank.
-  4. Writes runs/M0-001.json so the number enters the log like every other measurement.
+  4. Writes <outdir>/<run-id>.json on rank zero.
 
 On algbw vs busbw
 -----------------

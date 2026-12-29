@@ -74,12 +74,24 @@ python train.py --model gpt-tiny --device cpu --micro-bs 2 --steps 4 --bench-war
 
 See the [reproduction guide](docs/reproduce.md) for environments, dataset preparation, offline replay and GPU launchers.
 
+## Repository layout
+
+The root contains the training and benchmarking entry points and the modules they import. Start with [train.py](train.py) to follow one update or [bench.py](bench.py) to inspect how timing and MFU are recorded.
+
+| Directory | What to look for |
+|---|---|
+| [data_pipeline/](data_pipeline/) | FineWeb preparation from ingestion to binary shards |
+| [tests/](tests/) | CPU tests plus manually launched [distributed](tests/distributed/) and [precision](tests/precision/) GPU probes |
+| [experiments/](experiments/) | Study runners, analysis scripts, figures and reproducibility checks |
+| [runs/](runs/) and [results/](results/) | Benchmark JSON records and additional precision results |
+| [docs/](docs/) | Protocols, results, lab log and [GPU probe commands](docs/reproduce.md#distributed-gpu-probes) |
+
 ## Implementation and evidence
 
 | Area | Source and records |
 |---|---|
 | GPT architecture | [Model](model.py) and [configurations](model_configs.py) with learned positions, pre-LayerNorm blocks, causal scaled dot-product attention, GELU and tied token/output weights. The measured models use 12 layers × width 768 and 24 layers × width 2,048. |
-| Interconnect and training · M0–M1 | [NCCL measurements](docs/training.md#m0-b200--interconnect-validation), [training loop](train.py), [benchmark instrumentation](bench.py) and [JSON records](runs/). |
+| Interconnect and training · M0–M1 | [NCCL probe](tests/distributed/ddp_smoke.py), [measurements](docs/training.md#m0-b200--interconnect-validation), [training loop](train.py), [benchmark instrumentation](bench.py) and [JSON records](runs/). |
 | Data · M2 | [Streaming ingestion, quality rules, exact and approximate deduplication, grouped splits, GPT-2 tokenization and binary sharding](data_pipeline/). The [65k preparation recipe](docs/reproduce.md#prepare-fineweb-edu) lists the stages used for convergence. |
 | Distributed training · M3–M5 | [DDP and sharding](train.py), [tensor parallelism](tp_parallel.py), [checkpointing](tp_checkpoint.py), [distributed tests](tests/distributed/) and [failure-injection probes](experiments/m5/). |
 | Precision · M6 | [Projection conversion](m6_precision.py), [synthetic benchmarks](docs/m6_results.md), [training records](experiments/m6/records/) and [validation trajectories](experiments/m6/results/all_validation.csv). |

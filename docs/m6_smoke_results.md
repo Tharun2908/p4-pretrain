@@ -8,6 +8,8 @@ These are correctness and short-run numerical experiments.
 They are not measured throughput runs, convergence studies, or
 evidence of equivalent downstream model quality.
 
+The [three GPU smoke tests](../tests/precision/) and [12-step comparison](../experiments/m6/m6_te_gpt_train_compare.py) use the [Transformer Engine setup and commands](reproduce.md#transformer-engine).
+
 ## Environment
 
 - GPU: NVIDIA B200 (SM 10.0)
