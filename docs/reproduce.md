@@ -25,7 +25,7 @@ A green run covers internal consistency of the saved evidence. The archive repla
 
 ## Check the saved evidence
 
-Python 3.11 can run the following in Windows CMD or Bash without a GPU. The first command checks the README figure against M1-001 through M1-004 and M3-001 through M3-004. The second runs offline tests of trainer generation, bucket validation and optimizer-state comparisons. One test skips without the archived sweep and overlap inputs. The third command audits the [December 29 results](../experiments/distributed/results/README.md) from committed tables.
+Python 3.11 can run the following in Windows CMD or Bash without a GPU. The first command checks the README figure against M1-001 through M1-004 and M3-001 through M3-004 for weak scaling, plus M1-008 paired with M3-002 for exploratory strong scaling. The second runs offline tests of trainer generation, bucket validation and optimizer-state comparisons. One test skips without the archived sweep and overlap inputs. The third command audits the [December 29 results](../experiments/distributed/results/README.md) from committed tables.
 
 ```bash
 python docs/scaling.py --check

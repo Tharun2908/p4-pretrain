@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="375" viewBox="0 0 1000 375" font-family="DejaVu Sans, Arial, sans-serif">
-<title>Throughput and weak-scaling efficiency on four NVIDIA B200 GPUs</title>
-<rect width="1000" height="375" fill="#f3f6fa" rx="14"/>
-<text x="30" y="42" text-anchor="start" font-size="26" font-weight="700" fill="#19304a">DDP throughput on four B200s</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" font-family="DejaVu Sans, Arial, sans-serif">
+<title>Weak scaling and exploratory strong scaling on four NVIDIA B200 GPUs</title>
+<rect width="1000" height="510" fill="#f3f6fa" rx="14"/>
+<text x="30" y="42" text-anchor="start" font-size="26" font-weight="700" fill="#19304a">Weak scaling on four B200s</text>
 <text x="30" y="73" text-anchor="start" font-size="16" font-weight="400" fill="#19304a">BF16 Flash   /   16 sequences per GPU   /   1,024 tokens per sequence</text>
 <text x="30" y="119" text-anchor="start" font-size="14" font-weight="700" fill="#48617b">MODEL</text>
 <text x="174" y="119" text-anchor="start" font-size="14" font-weight="700" fill="#48617b">EXECUTION</text>
@@ -37,4 +37,11 @@
 <rect x="670" y="291" width="181.05" height="15" rx="3" fill="#006c68"/>
 <text x="968" y="306" text-anchor="end" font-size="17" font-weight="700" fill="#006c68">86.63%</text>
 <text x="30" y="352" text-anchor="start" font-size="15" font-weight="400" fill="#48617b">Efficiency = aggregate throughput / (4 × matched single-GPU throughput). Bars span 0–100%.</text>
+<path d="M30 375 H970" stroke="#c1d1df"/>
+<text x="30" y="409" text-anchor="start" font-size="22" font-weight="700" fill="#19304a">Strong scaling at 65,536 tokens per update</text>
+<text x="968" y="408" text-anchor="end" font-size="14" font-weight="700" fill="#75451c">EXPLORATORY  /  DIFFERENT REVISIONS</text>
+<text x="30" y="441" text-anchor="start" font-size="16" font-weight="400" fill="#19304a">Compiled GPT-125M   /   1 GPU × 64 sequences   →   4 GPUs × 16 sequences</text>
+<text x="30" y="480" text-anchor="start" font-size="20" font-weight="700" fill="#19304a">757,145 → 2,438,818 tok/s</text>
+<text x="490" y="480" text-anchor="start" font-size="20" font-weight="700" fill="#006c68">3.22× speedup</text>
+<text x="968" y="480" text-anchor="end" font-size="20" font-weight="700" fill="#006c68">80.53% efficiency</text>
 </svg>

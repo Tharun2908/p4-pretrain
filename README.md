@@ -8,9 +8,11 @@ A GPT training system and a set of single-node experiments on NVIDIA B200 GPUs. 
 
 Compiled GPT-125M processed **2.44 million tokens/s** on four B200s. Eager execution reached **93.96% weak-scaling efficiency**, compared with **88.97%** for the compiled model. Compilation raised the single-GPU baseline enough that the faster four-GPU run retained a smaller fraction of ideal scaling.
 
-![Four-B200 DDP throughput and efficiency for eager and compiled GPT-125M and GPT-1.3B. Efficiency ranges from 86.63% to 93.96%.](docs/scaling.svg)
+![Four-B200 DDP throughput and efficiency for eager and compiled GPT-125M and GPT-1.3B. Weak scaling ranges from 86.63% to 93.96%. Exploratory strong scaling reaches 80.53% for compiled GPT-125M.](docs/scaling.svg)
 
-Each GPU processed 16 sequences of 1,024 tokens. Scaling from one GPU to four increased the global batch from 16,384 to 65,536 tokens per update. The [matched M1 and M3 runs](docs/training.md#m3--b200-ddp-scaling) used synthetic batches already on the GPU, so these numbers exclude data loading. The [figure generator](docs/scaling.py) reads the original JSON records.
+For weak scaling, each GPU processed 16 sequences of 1,024 tokens. Scaling from one GPU to four increased the global batch from 16,384 to 65,536 tokens per update. The [matched M1 and M3 runs](docs/training.md#m3--b200-ddp-scaling) used synthetic batches already on the GPU, so these numbers exclude data loading. The [figure generator](docs/scaling.py) reads the original JSON records.
+
+**How much faster is the same update?** At a fixed 65,536 tokens per update, compiled GPT-125M took an estimated 86.56 ms on one B200 and 26.87 ms on four. That gives **3.22× speedup and 80.53% strong-scaling efficiency**. This [exploratory comparison](docs/training.md#exploratory-strong-scaling) uses one historical run per configuration at different Git revisions.
 
 The [NCCL comparison](docs/training.md#m0-b200--interconnect-validation) provides context for those runs. On the four-GPU node, automatic selection used Ring at every tested message size. At 32 MiB, forced NVLS delivered 174.6 GB/s against Ring’s 281.8 GB/s. At 2 GiB the gap narrowed to 1.4%. These are FP32 all-reduce measurements. The DDP traces below show how real bucket sizes and launch timing affect overlap.
 

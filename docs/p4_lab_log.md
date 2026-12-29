@@ -412,7 +412,7 @@ Detailed NCCL logs remain outside Git under
 
 **Findings and limits**
 
-- Four-GPU weak-scaling efficiencies: **93.97%** (125M eager), **88.97%** (125M compiled), **92.16%** (1.3B eager), **86.63%** (1.3B compiled).
+- Four-GPU weak-scaling efficiencies: **93.96%** (125M eager), **88.97%** (125M compiled), **92.16%** (1.3B eager), **86.63%** (1.3B compiled).
 - Compilation improved four-GPU throughput by approximately **40.6%** at 125M and **9.2%** at 1.3B, while lowering peak allocated memory for both.
 - The two-GPU 125M repeat achieved 89.23% efficiency, close to the four-GPU 88.97% result. The difference is too small to establish a scaling advantage.
 - These are **weak-scaling throughput measurements**, not fixed-global-batch strong scaling. All runs use repeated synthetic data; falling loss does not establish generalization.
@@ -752,6 +752,10 @@ This fails the directional prediction. The sign reversal remains unexplained.
 - **M7.** Four matched single-device runs, 16 DDP timings and four profiles. The median gains versus 25 MiB were +0.092%, +1.719% and −0.201% at 50, 100 and 250 MiB. All fell within ±3%. The 100 MiB cap beat the reference three times as predicted. At 250 MiB the first collective started 21.128 ms apart across ranks on step 51. All five profile steps were retained.
 - **M6.** The GPT-1.3B endpoint prediction held across all three precision modes. All 9,036 comparisons of AdamW and FP8 state against rank 0 matched within mode. The startup step counted as update one.
 - **Evidence.** [Measurements, limitations and archive replay](../experiments/distributed/results/README.md). Both suites used synthetic data on one node.
+
+### 2026-12-29 · Retrospective fixed-work comparison
+
+[Compiled GPT-125M at 65,536 tokens per update](training.md#exploratory-strong-scaling) scaled from 757,145.4 to 2,438,817.6 tokens/s between M1-008 and M3-002. The estimated 3.221× speedup gives 80.53% strong-scaling efficiency. The original weak-scaling comparison uses M1-002. This secondary analysis adds no GPU runs and uses different revisions.
 
 ## 3. Issue Log
 

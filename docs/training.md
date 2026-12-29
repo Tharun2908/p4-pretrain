@@ -206,6 +206,21 @@ No causal communication-overhead attribution is claimed.
 **Artifacts:** `runs/M3-001.json` through
 `runs/M3-007.json`.
 
+### Exploratory strong scaling
+
+How much sooner does a fixed amount of training work finish? For compiled GPT-125M with BF16 Flash, both records below process 64 sequences of 1,024 tokens per update. Each uses one microbatch per GPU, seed 1337, 50 warmup steps and 150 measured steps. Both recorded Flash forward and backward dispatch on B200 with PyTorch 2.8.0+cu128.
+
+| Record | Git revision | GPUs | Sequences per GPU | Global tokens/update | Tokens/s | Mean ms/update |
+|---|---|---:|---:|---:|---:|---:|
+| [M1-008](../runs/M1-008.json) | `3980670` | 1 | 64 | 65,536 | 757,145.4 | 86.56 |
+| [M3-002](../runs/M3-002.json) | `73e0292` | 4 | 16 | 65,536 | 2,438,817.6 | 26.87 |
+
+Mean update time is 65,536 divided by aggregate tokens/s, converted to milliseconds. The throughput ratio gives **3.221× speedup**, or **80.53% efficiency** after division by four. These means differ from the median ten-step windows stored in the records.
+
+The original **88.97% weak-scaling efficiency** uses the same four-GPU result with [M1-002](../runs/M1-002.json) at 16 sequences on one GPU (685,273.5 tokens/s). The larger single-GPU batch processed 10.49% more tokens/s. This change in the denominator explains the entire efficiency gap. It cannot isolate communication costs.
+
+This retrospective estimate uses one run per configuration. [Training and benchmark code changed](https://github.com/Tharun2908/p4-pretrain/compare/3980670...73e0292) between measurements. Synthetic token counts establish equal work by volume. They do not establish identical samples, gradients or time to a target loss. The [December M7 sweep](../experiments/distributed/results/README.md) used eager execution and only batch 16 for single-device references. A controlled repeat would pair batch 64 on one GPU with batch 16 per rank on four GPUs using one revision and execution mode across repeated rounds.
+
 ## M4 — ZeRO and FSDP memory tradeoffs
 
 Four-B200 eager BF16 runs compared DDP with ZeRO-1,
