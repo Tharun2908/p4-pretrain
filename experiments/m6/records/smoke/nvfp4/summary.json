@@ -1,0 +1,10 @@
+{
+  "steps": 10,
+  "tokens": 163840,
+  "initial_val_loss": 10.954737807765152,
+  "final_val_loss": 8.055288141424006,
+  "final_weight_sha256": "c0da3caa6b04ca4fbaa93a10e77a1c0f99b40d4d7feb6808503ff898da512ec2",
+  "train_s": 1.1657039914280176,
+  "train_tokens_s": 140550.26079072763,
+  "peak_bytes_including_evaluator": 14804075008
+}

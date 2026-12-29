@@ -1,0 +1,27 @@
+{
+  "mode": "te-bf16",
+  "smoke": true,
+  "model": "gpt-125m",
+  "seed": 1337,
+  "steps": 10,
+  "batch": 16,
+  "length": 1024,
+  "val_blocks": 33,
+  "val_interval": 5,
+  "warmup": 200,
+  "lr": 0.0006,
+  "weight_decay": 0.1,
+  "clip": 1.0,
+  "initial_sha256": "ff6c5660af38d1073380de5a8fff7b9e911630310de81af8b9ae1dda5f044ac3",
+  "order_sha256": "a5b60f37e6b4133028b87865f9ba014dc0107d8b750dcca72ab3f988ae7061c0",
+  "data": {
+    "train": "f167bdc2895573d4a8dd95c69b324978231742f5a520a3b1f56822a1c18c3799",
+    "val": "c1f5317b40a0d16f592872586dbab102fe00da9b6ea64973dfba58417cb68973"
+  },
+  "git": "759f9c05e6e10741ef3fb5fabd0653e333f91512",
+  "runner_sha256": "af52ebd945f15f9090f227978df347f168ac97edade74035447051964ff25db0",
+  "torch": "2.8.0+cu128",
+  "device": "NVIDIA B200",
+  "validation": "native BF16 Flash",
+  "prediction": ""
+}

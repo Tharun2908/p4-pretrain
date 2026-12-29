@@ -1,0 +1,37 @@
+{
+  "results": {
+    "fp8-calibrated": {
+      "arm": "fp8-calibrated",
+      "calibration_s": 0.14206234738230705,
+      "extra_tokens": 16384,
+      "wall_through_final_validation_s": 165.9117163112387,
+      "steps": 4000,
+      "tokens": 65536000,
+      "initial_val_loss": 10.935251675905102,
+      "final_val_loss": 4.405219224247619,
+      "final_weight_sha256": "866a4f8eb962a302bc1762ef5afa979a12022fc0680ac98224cab1a53e9e7e15",
+      "train_s": 144.19326467067003,
+      "train_tokens_s": 454501.1179938317,
+      "peak_bytes_including_evaluator": 15228568064,
+      "fraction_above_clip": 0.026,
+      "val250": 6.441104308358074
+    },
+    "fp8": {
+      "arm": "fp8",
+      "calibration_s": 0.0,
+      "extra_tokens": 0,
+      "wall_through_final_validation_s": 164.766916802153,
+      "steps": 4000,
+      "tokens": 65536000,
+      "initial_val_loss": 10.935251675905102,
+      "final_val_loss": 4.398828145883379,
+      "final_weight_sha256": "445fad7b315d56677bd1e933d7e1514eedf122322f33a726fefbed1462747fcf",
+      "train_s": 143.49156672134995,
+      "train_tokens_s": 456723.7050750591,
+      "peak_bytes_including_evaluator": 15227388416,
+      "fraction_above_clip": 0.02525,
+      "val250": 6.450433389287795
+    }
+  },
+  "calibrated_minus_default": 0.0063910783642402436
+}

@@ -1,0 +1,16 @@
+{
+  "created_utc": "2026-12-22T07:53:01.375782+00:00",
+  "prediction": "Exploratory follow-up after observing seed 1337. Predict lower final validation loss for calibrated FP8 in both new seeds. Report each calibrated minus default loss at step 4000, mean over the two new seeds, and all trajectories. No equivalence claim.",
+  "arms": [
+    "fp8",
+    "fp8-calibrated"
+  ],
+  "runner": "de7be7ff125af8ebea425783c645cfe682a509fb9f2e09ef44db08400e28ee0e",
+  "git": "759f9c05e6e10741ef3fb5fabd0653e333f91512",
+  "seed": 2026,
+  "steps": 4000,
+  "data": {
+    "train": "f167bdc2895573d4a8dd95c69b324978231742f5a520a3b1f56822a1c18c3799",
+    "val": "c1f5317b40a0d16f592872586dbab102fe00da9b6ea64973dfba58417cb68973"
+  }
+}

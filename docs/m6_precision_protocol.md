@@ -1,6 +1,6 @@
 # M6 — B200 Mixed-Precision Pretraining Protocol
 
-Status: Single-B200 and four-B200 precision benchmark matrices completed, with distributed parameter-equality verification. Real-data convergence, optimizer/scaling-state validation, and exact FP8 GEMM operand verification remain pending. See `docs/m6_results.md` and `docs/m6_smoke_results.md`.
+Status: Single-B200 and four-B200 precision benchmark matrices completed, with distributed parameter-equality verification. The [GPT-125M FineWeb-Edu comparison](../experiments/m6/README.md) covers single-device convergence. Cross-rank optimizer and scaling-state checks and exact FP8 GEMM operand verification remain open. See `docs/m6_results.md` and `docs/m6_smoke_results.md`.
 
 ## Objective
 
@@ -93,5 +93,5 @@ These are hypotheses, not guaranteed outcomes.
 
 Short synthetic-data benchmarks establish throughput
 and early numerical behavior, not model convergence
-or downstream quality. A clean real-data loss trajectory
-remains a separate project requirement.
+or downstream quality. The separate real-data experiment uses held-out validation loss
+and does not establish downstream quality.
