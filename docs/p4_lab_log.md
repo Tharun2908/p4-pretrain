@@ -36,9 +36,9 @@ From M1 onward, GPU experiments use one, two or four B200s on a single node. M2 
 | M3 | DDP 4-way + scaling efficiency table | 4 | ✅ Seven measured DDP runs; synchronization, deterministic replay checks, and results documentation completed | — |
 | M4 | FSDP / ZeRO-1,2,3 — overhead **trend across 125M→1.3B** | 4 | ✅ Core ZeRO-1/2/3 benchmarks completed at both sizes; follow-ups documented | — |
 | M5 | 2-way TP **at 1.3B** + checkpoint/resume | 2 / 4 | ✅ TP and hybrid correctness, checkpoint recovery, benchmarks, and documentation committed | — |
-| M6 | bf16→fp8→fp4 ablation at 125M **and** 1.3B | **1** core + 4 confirm | 🟡 Single- and four-GPU benchmark matrices completed | [Real-data comparison recorded](../experiments/m6/README.md). Cross-rank state and operand checks remain |
-| M7 | MFU before→after with diagnosed bottleneck | 1 / 2 / 4 | [Backend optimization and preliminary DDP sweep](../experiments/m7/README.md) | Four-B200 scaling and bucket validation |
-| M8 | Project write-up | CPU | [Overview](../README.md), [results](training.md) and [reproduction guide](reproduce.md) cover the measurements through 2026-12-22 | Add the [distributed follow-up](../experiments/distributed/README.md) after measurement |
+| M6 | bf16→fp8→fp4 ablation at 125M **and** 1.3B | **1** core + 4 confirm | 🟡 Single- and four-GPU benchmark matrices completed | [Real-data comparison recorded](../experiments/m6/README.md). [Rank state matched](../experiments/distributed/results/README.md). Exact FP8 operands remain unverified |
+| M7 | MFU before→after with diagnosed bottleneck | 1 / 2 / 4 | [Backend optimization and preliminary DDP sweep](../experiments/m7/README.md) | [Four-B200 sweep and overlap completed](../experiments/distributed/results/README.md) |
+| M8 | Project write-up | CPU | [Overview](../README.md), [results](training.md) and [reproduction guide](reproduce.md) cover the measurements through 2026-12-29 | Four-rank results and offline checks included |
 
 **Never cut:** M3, M4, M7, one clean from-scratch loss curve (125M), one diagnosed instability.
 
@@ -721,7 +721,7 @@ gain of 10.55%. The [backend pairs](../experiments/m7/step109/pairs.csv),
 [synchronization pairs](../experiments/m7/step112/sync.csv) and
 [16 unprofiled DDP runs](../experiments/m7/step113/runs.csv) preserve the
 individual observations. The preliminary bucket prediction of effects
-within ±3% held for each paired median. The four-GPU M0 test remains open.
+within ±3% held for each paired median. The December 29 entry records the four-GPU test.
 
 ### M6 · FineWeb-Edu training, 2026-12-22
 
@@ -746,6 +746,12 @@ was farther from TE-BF16 at step 250, contrary to the secondary prediction.
 The follow-up predicted lower final loss for both additional seeds.
 Differences were +0.006391 and −0.005022 for 42 and 2026 respectively.
 This fails the directional prediction. The sign reversal remains unexplained.
+
+### 2026-12-29 · Four-B200 validation at 634d2fb
+
+- **M7.** Four matched single-device runs, 16 DDP timings and four profiles. The median gains versus 25 MiB were +0.092%, +1.719% and −0.201% at 50, 100 and 250 MiB. All fell within ±3%. The 100 MiB cap beat the reference three times as predicted. At 250 MiB the first collective started 21.128 ms apart across ranks on step 51. All five profile steps were retained.
+- **M6.** The GPT-1.3B endpoint prediction held across all three precision modes. All 9,036 comparisons of AdamW and FP8 state against rank 0 matched within mode. The startup step counted as update one.
+- **Evidence.** [Measurements, limitations and archive replay](../experiments/distributed/results/README.md). Both suites used synthetic data on one node.
 
 ## 3. Issue Log
 
@@ -1131,7 +1137,7 @@ Keep calibration optional. The first-update diagnostic establishes a local numer
 
 On two B200s, 100 MiB beat the 25 MiB reference in three of four rounds. Its median paired throughput gain was **0.828%**, falling to **0.012%** when comparing typical window durations. The [sweep](../experiments/m7/step113/summary.csv) shows slow windows at 25 MiB. The [rank traces](../experiments/m7/step114/ranks.csv) also show that shorter collective residency can change overlap percentages.
 
-Keep 25 MiB as the reference for the [four-rank experiment](../experiments/distributed/README.md). The two-rank data do not establish an optimum for either world size.
+The [four-rank repeat](../experiments/distributed/results/README.md) gave 100 MiB three wins against 25 MiB and a +1.719% median paired gain. The p50 comparison gave −0.177%. Keep 25 MiB as the reference.
 
 ### NEG-003 — Less frequent synchronization gave mixed results
 

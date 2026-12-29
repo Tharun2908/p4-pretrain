@@ -1,9 +1,10 @@
 # Step 131 · Single-node B200 validation
 
-Planned experiments only. The existing two-rank M7 and four-rank M6 results remain unchanged. No GPU is required to check this package. Run commands from the repository root with Python 3.11 or newer.
+The [December 29 results](results/README.md) cover 24 M7 cases and three M6 state checks on four B200s. No GPU is required to check this package. Run commands from the repository root with Python 3.11 or newer.
 
 ```bash
 python -B experiments/distributed/check.py
+python -B experiments/distributed/verify_results.py
 # Optional archive replay, with m7-overlap.tar.gz and m7-sweep.tar.gz in D
 python -B experiments/distributed/check.py "$D"
 ```
@@ -58,7 +59,7 @@ Each of four rounds starts with one fresh single-device reference. Four fresh DD
 
 GPT-125M, eager BF16 Flash, synthetic data, seed 1337, context 1024, batch 16 per rank, accumulation 1. Four ranks process 65,536 tokens per update. Step zero is startup, followed by 50 warmup and 150 measured steps. Keep all rounds. The primary statistic is the median of 100 × (candidate throughput / same-round 25 MiB throughput − 1). Predict all three absolute median gains at most 3%, with 100 MiB beating 25 MiB in at least three rounds. This is descriptive. A small effect does not establish equivalence.
 
-runs.csv includes throughput, MFU and p50/p95 of ten-step window averages. pairs.csv includes reciprocal p50 sensitivity and weak-scaling efficiency (distributed throughput divided by world size times same-round single throughput). summary.csv reports medians and wins. The reference always runs first, so thermal drift remains possible.
+runs.csv includes throughput, MFU and p50/p95 of ten-step window averages. pairs.csv includes reciprocal p50 sensitivity and weak-scaling efficiency (distributed throughput divided by world size times same-round single throughput). summary.csv reports medians and wins. The single-device reference always runs first, so thermal drift remains possible.
 
 Four separate jobs capture steps 51–55 on every rank. Each trace must show five repeats of the rebuilt FP32 bucket sequence, one ordered NCCL AllReduce kernel per bucket. Different kernel decompositions require review. buckets.csv preserves raw kernel names including any observable algorithm suffix. Leave the algorithm unknown if the name is ambiguous. ranks.csv shows per-step averages, including the final collective. Overlap is the intersection with the union of non-NCCL kernels on the same rank. Time outside those kernels can include copies, waiting and host work. It does not directly measure the critical path. overview.svg shows every paired gain and every rank. Profile timings are excluded from throughput summaries.
 

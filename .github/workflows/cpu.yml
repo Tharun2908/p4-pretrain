@@ -73,5 +73,7 @@ jobs:
         run: python experiments/distributed/check.py
       - name: Recompute M6 results and audit M7 tables
         run: python experiments/check_evidence.py
+      - name: Audit four-B200 scaling, rank overlap and state digests
+        run: python -B experiments/distributed/verify_results.py
       - name: Confirm tracked files are unchanged
         run: git diff --exit-code HEAD --

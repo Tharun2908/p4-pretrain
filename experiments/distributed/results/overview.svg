@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" font-family="sans-serif" font-size="15" fill="#162844">
+<rect width="900" height="420" fill="#f7fafc"/>
+<text x="30" y="40" font-size="22">GPT-125M   /   4 B200s   /   eager BF16 Flash</text>
+<text x="30" y="83" font-size="17">Throughput gain vs 25 MiB by round (%)</text>
+<text x="480" y="83" font-size="17">NCCL outside other kernels (ms/step)</text>
+<text x="125" y="118" font-size="15">R1</text>
+<text x="203" y="118" font-size="15">R2</text>
+<text x="281" y="118" font-size="15">R3</text>
+<text x="359" y="118" font-size="15">R4</text>
+<text x="562" y="118" font-size="15">Rank 0</text>
+<text x="640" y="118" font-size="15">Rank 1</text>
+<text x="718" y="118" font-size="15">Rank 2</text>
+<text x="796" y="118" font-size="15">Rank 3</text>
+<text x="30" y="159" font-size="15">25 MiB</text>
+<text x="480" y="159" font-size="15">25 MiB</text>
+<rect x="106" y="135" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.08"/>
+<text x="114" y="159" font-size="15">+0.00</text>
+<rect x="184" y="135" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.08"/>
+<text x="192" y="159" font-size="15">+0.00</text>
+<rect x="262" y="135" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.08"/>
+<text x="270" y="159" font-size="15">+0.00</text>
+<rect x="340" y="135" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.08"/>
+<text x="348" y="159" font-size="15">+0.00</text>
+<rect x="557" y="135" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09759875963044903"/>
+<text x="566" y="159" font-size="15">0.727</text>
+<rect x="635" y="135" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09425334277704478"/>
+<text x="644" y="159" font-size="15">0.663</text>
+<rect x="713" y="135" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.08586854075379284"/>
+<text x="722" y="159" font-size="15">0.500</text>
+<rect x="791" y="135" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09822571128797455"/>
+<text x="800" y="159" font-size="15">0.739</text>
+<text x="30" y="210" font-size="15">50 MiB</text>
+<text x="480" y="210" font-size="15">50 MiB</text>
+<rect x="106" y="186" width="73" height="38" rx="4" fill="#d56538" fill-opacity="0.20721289269973436"/>
+<text x="114" y="210" font-size="15">-1.51</text>
+<rect x="184" y="186" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.46"/>
+<text x="192" y="210" font-size="15">+4.51</text>
+<rect x="262" y="186" width="73" height="38" rx="4" fill="#d56538" fill-opacity="0.13211783085862447"/>
+<text x="270" y="210" font-size="15">-0.62</text>
+<rect x="340" y="186" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.14757479635235818"/>
+<text x="348" y="210" font-size="15">+0.80</text>
+<rect x="557" y="186" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09353787385755602"/>
+<text x="566" y="210" font-size="15">0.649</text>
+<rect x="635" y="186" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.08831302624452529"/>
+<text x="644" y="210" font-size="15">0.548</text>
+<rect x="713" y="186" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.0878360384840427"/>
+<text x="722" y="210" font-size="15">0.538</text>
+<rect x="791" y="186" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.092144023467183"/>
+<text x="800" y="210" font-size="15">0.622</text>
+<text x="30" y="261" font-size="15">100 MiB</text>
+<text x="480" y="261" font-size="15">100 MiB</text>
+<rect x="106" y="237" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.2281455080538079"/>
+<text x="114" y="261" font-size="15">+1.76</text>
+<rect x="184" y="237" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.3375888433689035"/>
+<text x="192" y="261" font-size="15">+3.06</text>
+<rect x="262" y="237" width="73" height="38" rx="4" fill="#d56538" fill-opacity="0.09023034903816758"/>
+<text x="270" y="261" font-size="15">-0.12</text>
+<rect x="340" y="237" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.22141637345957255"/>
+<text x="348" y="261" font-size="15">+1.68</text>
+<rect x="557" y="237" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.10891315218372541"/>
+<text x="566" y="261" font-size="15">0.946</text>
+<rect x="635" y="237" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09350413205341418"/>
+<text x="644" y="261" font-size="15">0.648</text>
+<rect x="713" y="237" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.08536945576360143"/>
+<text x="722" y="261" font-size="15">0.491</text>
+<rect x="791" y="237" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.10995964064604075"/>
+<text x="800" y="261" font-size="15">0.966</text>
+<text x="30" y="312" font-size="15">250 MiB</text>
+<text x="480" y="312" font-size="15">250 MiB</text>
+<rect x="106" y="288" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.13718141863844993"/>
+<text x="114" y="312" font-size="15">+0.68</text>
+<rect x="184" y="288" width="73" height="38" rx="4" fill="#0e9488" fill-opacity="0.17651253387533977"/>
+<text x="192" y="312" font-size="15">+1.15</text>
+<rect x="262" y="288" width="73" height="38" rx="4" fill="#d56538" fill-opacity="0.2981307148661712"/>
+<text x="270" y="312" font-size="15">-2.59</text>
+<rect x="340" y="288" width="73" height="38" rx="4" fill="#d56538" fill-opacity="0.17109014508963732"/>
+<text x="348" y="312" font-size="15">-1.08</text>
+<rect x="557" y="288" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.38450048852168034"/>
+<text x="566" y="312" font-size="15">6.277</text>
+<rect x="635" y="288" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.09550311770801428"/>
+<text x="644" y="312" font-size="15">0.687</text>
+<rect x="713" y="288" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.5"/>
+<text x="722" y="312" font-size="15">8.512</text>
+<rect x="791" y="288" width="73" height="38" rx="4" fill="#4285c5" fill-opacity="0.46579695989449393"/>
+<text x="800" y="312" font-size="15">7.850</text>
+<text x="30" y="373" font-size="15">Left shows unprofiled runs. Right shows five profiled updates per rank.</text>
+<text x="30" y="398" font-size="15">Time outside non-NCCL kernels can overlap copies or host work. It does not measure critical-path delay.</text>
+</svg>

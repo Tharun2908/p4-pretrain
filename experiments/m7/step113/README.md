@@ -9,7 +9,7 @@ Run `python analyze.py m7-sweep.tar.gz` with assertions enabled. Inputs are the 
 |100|4|159.41|879,312|+0.828%|3/4|
 |250|2|222.49|873,832|−0.040%|2/4|
 
-Each cap retained 497,903,616 bytes per step. All median paired effects fell within the predicted ±3%. Use 25 MiB as the baseline and carry all four caps to four GPUs. Four rounds cannot establish a portable winner.
+Each cap retained 497,903,616 bytes per step. All median paired effects fell within the predicted ±3%. The [four-GPU repeat](../../distributed/results/README.md) retained all four caps and the 25 MiB reference. Four rounds cannot establish a portable winner.
 
 ## Sensitivity
 

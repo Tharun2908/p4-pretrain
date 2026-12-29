@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Reproduction guide](reproduce.md) · [Experiment history](p4_lab_log.md)
 
-M0–M5 cover the interconnect, data preparation, single-device training and distributed baselines. [M6](#m6--precision-and-held-out-loss) adds real-data convergence. [M7](#m7--profiling-and-optimization) covers one- and two-B200 measurements through December 22, 2026. Four-GPU bucket validation remains open.
+M0–M5 cover the interconnect, data preparation, single-device training and distributed baselines. [M6](#m6--precision-and-held-out-loss) adds real-data convergence. [M7](#m7--profiling-and-optimization) covers profiling and bucket experiments on one, two and four B200s through December 29, 2026.
 
 ## M0-B200 — Interconnect validation
 
@@ -295,6 +295,8 @@ the step-3,250 evaluation.
 
 ![Paired validation loss differences](../experiments/m6/results/seeds.png)
 
+The [four-rank state check](../experiments/distributed/results/README.md) found identical AdamW counters and moments across ranks within TE-BF16, FP8 and NVFP4 at GPT-1.3B update 101. All 384 FP8 scale and history tensors per rank also matched.
+
 ## M7 — Profiling and optimization
 
 The [four-point profile fit](../experiments/m7/step107/results/fits.csv) estimated a 2.715 ms intercept and a 1.272 µs/token slope for compiled GPT-125M with Flash. Kernel gaps contributed 1.144 ms, AdamW 0.841 ms and gradient clipping 0.374 ms to that fitted intercept. The 0.747 ms difference from the M1 intercept remains unexplained. A separate [synchronization comparison](../experiments/m7/step112/README.md) had mixed signs across three pairs.
@@ -310,7 +312,9 @@ points. These measurements do not establish a quality difference between backend
 For eager two-rank DDP, the apparent +0.828% median improvement at 100 MiB
 fell to +0.012% when comparing typical window durations. The timing metric
 matters because a few slow windows affected cumulative throughput. Retain
-25 MiB as the baseline for the four-rank study.
+25 MiB as the reference.
+
+In the [four-rank sweep](../experiments/distributed/results/README.md), 100 MiB reached 1,724,300 tok/s and 93.82% matched weak-scaling efficiency. Its +1.719% median paired gain became −0.177% by p50 timing. All 80 final collective observations fell outside other GPU kernels. The five-step profiles were collected separately from the timing runs.
 
 ## Measurement provenance and remaining work
 
@@ -323,9 +327,8 @@ matters because a few slow windows affected cumulative throughput. Retain
   in 27 M1/M3/M4/M5 JSON records. Each contains an
   explicit correction annotation. Original metric values
   were preserved; this was not a benchmark rerun.
-- **M6:** Cross-rank optimizer and scaling-state comparisons and exact FP8 GEMM operand checks remain open.
-- **M7:** Repeat scaling and the 25/50/100/250 MiB sweep on four B200s.
-  Hardware counters were restricted during profiling, so kernel shares alone
+- **M6:** Exact FP8 GEMM operand types remain unverified.
+- **M7:** Hardware counters were restricted during profiling, so kernel shares alone
   cannot establish memory or compute saturation.
-- **Distributed validation:** The [four-rank protocol](../experiments/distributed/README.md) specifies the planned measurements and evidence checks. The two-rank pilot remains a separate result.
+- **Distributed validation:** The [four-rank protocol](../experiments/distributed/README.md) describes the December 29 runs and evidence checks. The two-rank pilot remains a separate result.
 - **Infrastructure:** The [topology record](p4_lab_log.md#dec-010--b200-nvlink-and-host-numa-topology) and [NCCL algorithm comparison](#m0-b200--interconnect-validation) document the measured node.

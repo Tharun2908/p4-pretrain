@@ -93,4 +93,4 @@ The [smoke suite](m6_gpu_check.py) compares TE-BF16, delayed FP8, native BF16 an
 
 The [shared probe](diagnostics.py) measures 48 projection gradients before clipping and weight changes after AdamW. TE-BF16 reference tensors are temporary and require at least 2 GiB free. Undefined cosine is stored as null. The shared trainer replaces the original generated diagnostic copies. The published records retain their original source hashes. A successful rerun verifies execution and input matching. Inspect the new numerical results separately.
 
-See the [distributed validation plan](../distributed/README.md) for the separate Step 131 B200 runs.
+See the [December 29 four-B200 results](../distributed/results/README.md) and [launcher](../distributed/README.md) for the separate distributed validation.

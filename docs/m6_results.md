@@ -5,7 +5,7 @@
 **Date:** 2026-11-05
 
 **Status:** Single-GPU and four-GPU benchmark matrices completed.
-The [December real-data follow-up](../experiments/m6/README.md) covers GPT-125M on one B200. Cross-rank state comparisons and exact FP8 operand checks remain open.
+The [December real-data follow-up](../experiments/m6/README.md) covers GPT-125M on one B200. The [December 29 state checks](../experiments/distributed/results/README.md) cover GPT-1.3B on four B200s.
 
 The same GPT architecture was compared at two model sizes using native BF16,
 Transformer Engine BF16, FP8, and NVFP4.
@@ -226,10 +226,13 @@ The original M6 speedup predictions are retained in
 `docs/p4_lab_log.md`. See that file for the prediction-versus-actual
 assessment and milestone status.
 
+## December 29 distributed follow-up
+
+Three separate synthetic runs checked 292 parameters and 876 AdamW state tensors per rank in TE-BF16, delayed-scaling FP8 and NVFP4. Every counter reached 101, including the startup update. FP8 also matched across ranks on forward and backward scales and 16-row amax histories for 96 projections. All 9,036 [state comparisons](../experiments/distributed/results/README.md) matched at the endpoint. The original November throughput matrix is unchanged.
+
 ## Remaining work
 
 1. Confirm exact FP8 GEMM operand precision with stronger kernel evidence.
-2. Verify optimizer-state and FP8 scaling-history agreement across ranks.
-3. Characterize intermittent timing variation if further performance
+2. Characterize intermittent timing variation if further performance
    attribution is necessary.
-4. Evaluate whether the single-device findings transfer to longer or larger training runs.
+3. Evaluate whether the single-device findings transfer to longer or larger training runs.

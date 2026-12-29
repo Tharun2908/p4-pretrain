@@ -1,13 +1,13 @@
 # M7 · B200 training performance and DDP overlap
 
-Base revision [759f9c0](https://github.com/Tharun2908/p4-pretrain/commit/759f9c05e6e10741ef3fb5fabd0653e333f91512). Synthetic data, context length 1024. The single-GPU backend benchmarks and two-GPU DDP diagnostics use different execution modes. Four-GPU validation and hardware counters remain open.
+Base revision [759f9c0](https://github.com/Tharun2908/p4-pretrain/commit/759f9c05e6e10741ef3fb5fabd0653e333f91512). Synthetic data, context length 1024. The single-GPU backend benchmarks and two-GPU DDP diagnostics use different execution modes. The [four-GPU follow-up](../distributed/results/README.md) used revision 634d2fb. Hardware counters were restricted.
 
 ## Decisions
 
 * **Compiled GPT-125M, batch 128.** cuDNN improved median paired throughput by 10.55% over Flash across three pairs and added 3.138 MFU percentage points. The profiles show 22.13 ms less attention work and 6.14 ms more time elsewhere. The net 15.99 ms saving agrees with 15.98 ms in the benchmark. The [M6 convergence runs](../m6/README.md) used Flash throughout. Real-data backend comparison remains open.
 * **Compiled GPT-1.3B, batch 16.** Attention time fell 57.57%. GEMM accounted for 59.27% of the optimized step. Pre-profile throughput improved 8.19% in one comparison. Retain the separate M1 result of 7.41%.
 * **Fixed overhead.** The M7 fit gives 2.715 ms and 1.272 µs/token. The M1 intercept was 3.463 ms. Roughly 0.747 ms remains unattributed. The synchronization comparison had mixed signs across three pairs.
-* **Eager GPT-125M DDP, batch 16 per GPU.** Keep 25 MiB as the baseline. Test all four capacities on four GPUs. The leading 100 MiB configuration had a 0.828% median paired gain over four rounds, falling to 0.012% for a secondary comparison of typical window durations.
+* **Eager GPT-125M DDP, batch 16 per GPU.** Keep 25 MiB as the baseline. In the two-rank pilot the leading 100 MiB configuration had a 0.828% median paired gain over four rounds, falling to 0.012% for a secondary comparison of typical window durations.
 
 ![Overlap by rank and separate unprofiled paired throughput results](ddp.png)
 
@@ -32,7 +32,7 @@ At 25 MiB, rank 0 started collectives about 144 µs earlier at the median. In th
 - [Three backend pairs](step109/README.md) and [the 1.3B profile](step110/README.md) separate benchmark timing from trace timing. The cluster restricted performance counters. Kernel shares cannot identify hardware saturation.
 - [Synchronization and initial DDP profile](step112/README.md) and [the bucket sweep](step113/README.md) document separate controls. See [rank-level overlap](step114/ranks.csv) for the comparison above.
 
-The M0 hypothesis assumed roughly 250 MB of BF16 gradients. The measured setup reduced FP32 gradients totaling 497,903,616 bytes per rank. At four ranks, repeat each cap against the same 25 MiB baseline with matched per-rank work, log observed bucket sizes, verify replicas and report unprofiled throughput and MFU separately from profile overlap. This is a proposed test.
+The M0 hypothesis assumed roughly 250 MB of BF16 gradients. The measured setup reduced FP32 gradients totaling 497,903,616 bytes per rank. At four ranks, 100 MiB beat 25 MiB in three of four rounds. Its median paired gain was +1.719% by throughput and −0.177% by p50 timing. The [four-rank study](../distributed/results/README.md) reports matched scaling and separate profiles.
 
 ## Collect new measurements
 
@@ -59,4 +59,4 @@ python chart.py
 
 Step 114 produces per-bucket rows, per-rank summaries, and same-host timing differences in microseconds. The earlier profiling script's step-60 warmup print was invalid. The new comparison uses fresh traces for all four caps. See each step's notes for input conventions. Step 109 covers the Step 108 benchmark, and Step 112 also covers the Step 111 synchronization comparison.
 
-See the [distributed validation plan](../distributed/README.md) for the separate Step 131 B200 runs.
+See the [December 29 four-B200 results](../distributed/results/README.md) and [launcher](../distributed/README.md) for the separate distributed validation.

@@ -29,7 +29,7 @@ The [GPU traces](experiments/m7/step109/README.md) showed that cuDNN saved **22.
 
 At smaller batches, fixed costs mattered more. A [four-point fit](experiments/m7/step107/README.md) to compiled GPT-125M step times gave a 3.463 ms intercept. The corresponding trace fit gave 2.715 ms, including 1.144 ms of kernel gaps and 0.841 ms of AdamW. The remaining 0.747 ms difference is unresolved.
 
-The [two-GPU DDP sweep](experiments/m7/step113/README.md) produced a weaker signal. A 100 MiB bucket cap led the 25 MiB reference by 0.828% in median paired throughput, but only 0.012% by median-window timing. The [rank traces](experiments/m7/README.md) show why a high overlap percentage alone cannot identify the fastest configuration. The four-GPU study retains 25 MiB as its reference.
+At 100 MiB, median paired throughput improved over 25 MiB by **0.828% on [two GPUs](experiments/m7/step113/README.md)** and **1.719% on [four GPUs](experiments/distributed/results/README.md)**. The corresponding gains by median-window timing were +0.012% and −0.177%. We kept 25 MiB as the reference.
 
 ## Did FP8 calibration improve learning?
 
@@ -58,6 +58,7 @@ From a checkout with Python 3.11, inspect the saved records and test the distrib
 ```bash
 python docs/scaling.py --check
 python -B experiments/distributed/check.py
+python -B experiments/distributed/verify_results.py
 python bench.py --summarize runs/
 ```
 
@@ -82,9 +83,9 @@ See the [reproduction guide](docs/reproduce.md) for environments, dataset prepar
 | Precision · M6 | [Projection conversion](m6_precision.py), [synthetic benchmarks](docs/m6_results.md), [training records](experiments/m6/records/) and [validation trajectories](experiments/m6/results/all_validation.csv). |
 | Profiling · M7 | [Batch-size regression](experiments/m7/step107/README.md), [GPT-1.3B profile results](experiments/m7/step110/README.md), [synchronization](experiments/m7/step112/README.md) and [capture scripts](experiments/m7/runners/README.md). |
 
-## Evidence still needed
+## Four-rank correctness and limits
 
-Four-GPU DDP scaling and precision throughput have already been measured. The [next distributed runs](experiments/distributed/README.md) will repeat the bucket sweep and capture overlap on four ranks, then check AdamW state and FP8 scaling histories across ranks. Existing replica checks established parameter equality at the end of the measured runs.
+At update 101 of GPT-1.3B, [all 9,036 state comparisons](experiments/distributed/results/README.md) against rank 0 matched within each precision mode. The check covered AdamW counters and moments in TE-BF16, FP8 and NVFP4, plus FP8 scales and amax histories for 96 projections. It covers one endpoint.
 
 Hardware counters were restricted during profiling. Kernel duration alone cannot establish compute or memory saturation. Exact FP8 operand types also remain unverified.
 

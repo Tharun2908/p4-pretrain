@@ -12,7 +12,7 @@ Use the repository root as the working directory. Commands below use Bash on Lin
 | Audit reported convergence | NumPy, Matplotlib and the committed M6 records | Nine runs, paired seeds and evaluation schedules |
 | Replay profiler analysis | The twelve external files listed in [SHA256SUMS](../experiments/m7/SHA256SUMS) | Trace intervals, measured backend gains and rank overlap |
 | Train on FineWeb-Edu | Network access for preparation, verified tokens and a B200 for the reported runs | Fresh losses and training behavior |
-| Validate distributed state and overlap | One node with two B200s for a pilot or four for the planned comparison | Fresh distributed evidence |
+| Validate distributed state and overlap | One node with two B200s for a pilot or four for the full comparison | Fresh distributed evidence |
 
 ## Continuous integration
 
@@ -25,11 +25,12 @@ A green run covers internal consistency of the saved evidence. The archive repla
 
 ## Check the saved evidence
 
-Python 3.11 can run the following in Windows CMD or Bash without a GPU. The first command checks the README figure against M1-001 through M1-004 and M3-001 through M3-004. The second runs offline tests of trainer generation, bucket validation and optimizer-state comparisons. One test skips without the archived sweep and overlap inputs.
+Python 3.11 can run the following in Windows CMD or Bash without a GPU. The first command checks the README figure against M1-001 through M1-004 and M3-001 through M3-004. The second runs offline tests of trainer generation, bucket validation and optimizer-state comparisons. One test skips without the archived sweep and overlap inputs. The third command audits the [December 29 results](../experiments/distributed/results/README.md) from committed tables.
 
 ```bash
 python docs/scaling.py --check
 python -B experiments/distributed/check.py
+python -B experiments/distributed/verify_results.py
 python bench.py --summarize runs/
 ```
 
@@ -149,4 +150,4 @@ The convergence runner consumes the flat files under `tokens/`. Sharding verifie
 
 - **One B200, real data.** Follow the [M6 launcher](../experiments/m6/README.md) from the TE environment. Set `P4_M6_DATA` to the directory above and `P4_M6_OUTPUT` to a separate writable path. The launcher checks the historical revision and reuses verified completed runs on resume.
 - **One or two B200s, synthetic data.** The [M7 capture guide](../experiments/m7/runners/README.md) covers warm profiling, paired benchmarks and two-rank overlap.
-- **Four B200s, planned validation.** Use the [distributed launcher](../experiments/distributed/README.md) on the current checkout. It writes the prediction and configuration before starting a detached worker. Check its status file after reconnecting. A two-rank pilot cannot establish the four-rank result.
+- **Four B200s, distributed validation.** Use the [distributed launcher](../experiments/distributed/README.md) on the current checkout. It writes the prediction and configuration before starting a detached worker. Check its status file after reconnecting. A two-rank pilot cannot establish the four-rank result.
